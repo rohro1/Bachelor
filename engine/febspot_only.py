@@ -5,6 +5,8 @@ import os, runpy, sys
 from pathlib import Path
 import yt_dlp
 
+os.environ["FEBSPOT_ONLY"] = "1"
+
 if os.environ.get("ALLOW_ANY_EXTRACTOR") != "1":
     _orig = yt_dlp.YoutubeDL.__init__
 

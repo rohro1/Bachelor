@@ -108,6 +108,12 @@ def load_cfg():
 
 CFG = load_cfg()
 
+# Production policy: this launcher imports Febspot only.
+FEBSPOT_ONLY = os.environ.get("FEBSPOT_ONLY", "1") == "1"
+if FEBSPOT_ONLY:
+    CFG["channels"] = []
+
+
 
 def series_of(title):
     t = " " + ntitle(title) + " "

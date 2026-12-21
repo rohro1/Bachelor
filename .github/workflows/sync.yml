@@ -47,6 +47,7 @@ jobs:
       MAX_HEIGHT: ${{ vars.MAX_HEIGHT || '4320' }}
       RENDITIONS: ${{ vars.RENDITIONS || '0' }}
       RETRY_FAILED: ${{ inputs.retry_failed && '1' || '0' }}
+      FEBSPOT_ONLY: "1"
 
     steps:
       - uses: actions/checkout@v4
@@ -73,10 +74,6 @@ jobs:
           git config user.name "bachelor[bot]"
           git config user.email "bachelor-bot@users.noreply.github.com"
 
-      - name: Remove YouTube links
-        run: |
-          sed -i -E '/youtube\.com|youtu\.be/Id' series.txt channels.txt || true
-
       - name: Sync
         id: sync
         run: python engine/febspot_only.py ${{ inputs.doctor && '--doctor' || '' }}
@@ -86,7 +83,7 @@ jobs:
         run: |
           git add data series.txt channels.txt || true
           git diff --cached --quiet || git commit -m "Update Bachelor video library"
-          git push || true
+          git push
 
   deploy:
     needs: sync
