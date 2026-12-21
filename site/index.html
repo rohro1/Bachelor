@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FebVault</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:28px/1.3 Arial,Helvetica,sans-serif}
+a,button{color:inherit;font:inherit;text-decoration:none}
+:focus{outline:6px solid #ffd54a;outline-offset:2px}
+#home{padding:28px 48px 90px}
+h1{margin:0;font-size:44px}
+#meta{color:#9ab;font-size:22px;margin:6px 0 20px}
+#tabs{margin-bottom:12px}
+.btn{display:inline-block;background:#1d2528;border:0;border-radius:10px;padding:12px 22px;margin:0 12px 12px 0;cursor:pointer}
+.btn.on{background:#2f6f5a}
+.row{display:flex;align-items:center;background:#141a1c;border-radius:10px;padding:16px 22px;margin:8px 0}
+.row .d{width:170px;margin-right:24px;color:#9ab;flex:none}
+.row .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .x{margin-left:24px;color:#9ab;flex:none;font-size:22px}
+.row.seen .t{color:#789}
+#player{position:fixed;left:0;top:0;right:0;bottom:0;background:#000}
+#v{position:absolute;left:0;top:0;width:100%;height:calc(100% - 84px);background:#000}
+#pbar{position:absolute;left:0;right:0;bottom:0;height:84px;display:flex;align-items:center;padding:0 24px;background:#0b0f10}
+#pbar .btn{margin:0 14px 0 0}
+#ptitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ppart{margin:0 18px;color:#9ab}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="home">
+  <h1>FebVault</h1>
+  <div id="meta">Loading...</div>
+  <div id="tabs"></div>
+  <div id="list"></div>
+</div>
+<div id="player" hidden>
+  <video id="v" controls playsinline preload="auto"></video>
+  <div id="pbar">
+    <button class="btn" id="bBack">&#9664; Back</button>
+    <button class="btn" id="bPrev">&#9198;</button>
+    <button class="btn" id="bNext">&#9197;</button>
+    <span id="ptitle"></span><span id="ppart"></span>
+  </div>
+</div>
+<noscript>This page needs JavaScript.</noscript>
+<script>
+(function(){
+var lib=null,cur=null,part=0,lastId=null,year=null,order='new',list=[],chron=[];
+var home=$('home'),player=$('player'),video=$('v');
+function $(id){return document.getElementById(id)}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
+function fmt(s){s=Math.round(s||0);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return(h?h+':'+(m<10?'0':''):'')+m+':'+(r<10?'0':'')+r}
+function yearOf(v){return(v.date||'undated').slice(0,4)}
+function find(id){for(var i=0;i<lib.videos.length;i++)if(lib.videos[i].id===id)return lib.videos[i];return null}
+function clean(t){return String(t||'').replace(/(\s*\|\s*(like[^|]*|share|comment[^|]*|subscribe[^|]*))+\s*$/i,'').replace(/\s+/g,' ').trim()}
+function epOf(v){if(v.ep!=null)return v.ep;var m=/episode\s*(\d+)/i.exec(v.title||'');return m?parseInt(m[1],10):0}
+function cmp(a,b){var x=a.date||'',y=b.date||'';if(x!==y)return x<y?-1:1;var e=epOf(a)-epOf(b);if(e)return e;return a.id<b.id?-1:1}
+
+function load(){
+  var x=new XMLHttpRequest();x.open('GET','library.json?t='+Date.now());
+  x.onload=function(){try{lib=JSON.parse(x.responseText)}catch(e){$('meta').textContent='Could not read library.json';return}init()};
+  x.onerror=function(){$('meta').textContent='Could not load the library'};
+  x.send();
+}
+function init(){
+  order=store('order')||'new';
+  chron=lib.videos.slice().sort(cmp);
+  var ys=[],seen={};
+  for(var i=0;i<lib.videos.length;i++){var y=yearOf(lib.videos[i]);if(!seen[y]){seen[y]=1;ys.push(y)}}
+  ys.sort().reverse();
+  year=store('year');if(!year||!seen[year])year=ys[0]||null;
+  lib.years=ys;
+  $('meta').textContent=lib.videos.length+' videos'+(lib.checked?'  \u00b7  checked '+lib.checked.slice(0,10):'');
+  route();
+}
+function renderTabs(){
+  var t=$('tabs');t.innerHTML='';
+  for(var i=0;i<lib.years.length;i++)(function(y){
+    var b=document.createElement('button');b.className='btn'+(y===year?' on':'');b.textContent=y;
+    b.onclick=function(){year=y;store('year',y);renderTabs();renderList();focusRow()};
+    t.appendChild(b);
+  })(lib.years[i]);
+  var o=document.createElement('button');o.className='btn';o.textContent=order==='new'?'Newest first':'Oldest first';
+  o.onclick=function(){order=order==='new'?'old':'new';store('order',order);renderTabs();renderList()};
+  t.appendChild(o);
+}
+function currentList(){
+  var a=[];for(var i=0;i<chron.length;i++)if(yearOf(chron[i])===year)a.push(chron[i]);
+  if(order==='new')a.reverse();return a;
+}
+function renderList(){
+  var box=$('list');box.innerHTML='';list=currentList();
+  if(!lib.videos.length){box.textContent='No videos yet. The first sync is still running.';return}
+  for(var i=0;i<list.length;i++)(function(v){
+    var a=document.createElement('a');a.href='#/v/'+v.id;a.setAttribute('data-id',v.id);
+    a.className='row'+(store('seen:'+v.id)?' seen':'');
+    var d=document.createElement('span');d.className='d';d.textContent=v.date||'';
+    var t=document.createElement('span');t.className='t';t.textContent=clean(v.title);
+    var x=document.createElement('span');x.className='x';
+    x.textContent=fmt(v.duration)+(v.height?'  '+v.height+'p':'')+(store('seen:'+v.id)?'  \u2713':'');
+    a.appendChild(d);a.appendChild(t);a.appendChild(x);box.appendChild(a);
+  })(list[i]);
+}
+function focusRow(){
+  var rows=$('list').getElementsByTagName('a'),el=null;
+  for(var i=0;i<rows.length;i++)if(rows[i].getAttribute('data-id')===lastId){el=rows[i];break}
+  el=el||rows[0];if(el)try{el.focus()}catch(e){}
+}
+function showHome(){
+  player.hidden=true;home.hidden=false;
+  if(lib){renderTabs();renderList();focusRow()}
+}
+
+function loadPart(i,t){
+  part=i;$('ppart').textContent=cur.parts.length>1?'Part '+(i+1)+'/'+cur.parts.length:'';
+  video.src=cur.parts[i].url;
+  var s=function(){video.removeEventListener('loadedmetadata',s);if(t>5){try{video.currentTime=t}catch(e){}}};
+  video.addEventListener('loadedmetadata',s);
+  var p=video.play();if(p&&p.catch)p.catch(function(){});
+}
+function play(v){
+  cur=v;lastId=v.id;list=currentList();
+  var p=(store('pos:'+v.id)||'').split(':');
+  var i=Math.min(parseInt(p[0],10)||0,v.parts.length-1),t=parseFloat(p[1])||0;
+  home.hidden=true;player.hidden=false;$('ptitle').textContent=clean(v.title);
+  loadPart(i,t);try{video.focus()}catch(e){}
+}
+function savePos(){
+  if(!cur||player.hidden||!video.currentTime)return;
+  var last=part===cur.parts.length-1;
+  if(last&&video.duration&&video.duration-video.currentTime<30){markSeen();return}
+  store('pos:'+cur.id,part+':'+Math.floor(video.currentTime));
+}
+function markSeen(){if(cur){store('seen:'+cur.id,'1');store('pos:'+cur.id,null)}}
+function stop(){savePos();try{video.pause();video.removeAttribute('src');video.load()}catch(e){}cur=null}
+function cidx(){for(var i=0;i<chron.length;i++)if(cur&&chron[i].id===cur.id)return i;return -1}
+function go(n){if(n&&n.id)location.hash='#/v/'+n.id}
+function back(){location.hash=''}
+
+video.addEventListener('ended',function(){
+  if(part<cur.parts.length-1){loadPart(part+1,0);return}
+  markSeen();var n=chron[cidx()+1];if(n)go(n);else back();
+});
+video.addEventListener('error',function(){$('ptitle').textContent='Playback error - press Back'});
+setInterval(savePos,5000);
+$('bBack').onclick=back;
+$('bPrev').onclick=function(){go(chron[cidx()-1])};
+$('bNext').onclick=function(){go(chron[cidx()+1])};
+
+function route(){
+  var m=/^#\/v\/([a-f0-9]+)$/.exec(location.hash||''),v=m&&lib&&find(m[1]);
+  if(v)play(v);else{if(cur)stop();showHome()}
+}
+window.addEventListener('hashchange',route);
+function seek(d){try{video.currentTime=Math.max(0,video.currentTime+d)}catch(e){}}
+function toggle(){if(video.paused)video.play();else video.pause()}
+document.addEventListener('keydown',function(e){
+  var k=e.keyCode;
+  if(player.hidden)return;
+  if(k===8||k===27||k===461||k===10009||k===413){e.preventDefault();back();return}
+  if(k===37||k===412)seek(-10);
+  else if(k===39||k===417)seek(10);
+  else if(k===415)video.play();
+  else if(k===19)video.pause();
+  else if(k===10252||k===179)toggle();
+  else return;
+  e.preventDefault();
+});
+load();
+})();
+</script></body></html>

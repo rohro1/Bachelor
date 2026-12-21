@@ -1,0 +1,13 @@
+# FebVault settings (edited from the website admin panel)
+
+[channels]
+
+[series]
+Bachelor Point - Season 1 | season 01, season 1
+Bachelor Point - Season 2 | season 02, season 2
+Bachelor Point - Season 3 | season 03, season 3
+Bachelor Point - Season 4 | season 04, season 4
+Bachelor Point - Season 5 | season 05, season 5
+
+[hide]
+king shahapur, like common, natok, =share

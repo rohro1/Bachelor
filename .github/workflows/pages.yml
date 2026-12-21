@@ -1,0 +1,35 @@
+name: Deploy site
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["site/**"]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: febvault-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.dep.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          mkdir -p _site/thumbs
+          cp -r site/. _site/
+          cp data/library.json _site/library.json
+          cp data/thumbs/*.jpg _site/thumbs/ 2>/dev/null || true
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: dep
+        uses: actions/deploy-pages@v4
