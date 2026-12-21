@@ -1,36 +1,71 @@
 name: Deploy site
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["site/**"]
+    paths:
+      - "site/**"
+      - "data/library.json"
+      - "data/thumbs/**"
+      - "data/quality_report.*"
+      - ".github/workflows/pages.yml"
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.dep.outputs.page_url }}
+
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - run: |
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build website
+        run: |
+          set -e
           mkdir -p _site/thumbs
+
           cp -r site/. _site/
           cp data/library.json _site/library.json
-          cp data/thumbs/*.jpg _site/thumbs/ 2>/dev/null || true
-          cp data/quality_report.md data/quality_report.json _site/ 2>/dev/null || true
+
+          if [ -d data/thumbs ]; then
+            cp -r data/thumbs/. _site/thumbs/
+          fi
+
+          for f in quality_report.md quality_report.json; do
+            if [ -f "data/$f" ]; then
+              cp "data/$f" "_site/$f"
+            fi
+          done
+
           touch _site/.nojekyll
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+
+          test -f _site/index.html
+          test -f _site/library.json
+
+          echo "Pages files ready:"
+          find _site -maxdepth 2 -type f | head -50
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-      - id: dep
+
+      - name: Deploy website
+        id: dep
         uses: actions/deploy-pages@v4

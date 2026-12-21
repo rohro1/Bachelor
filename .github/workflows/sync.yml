@@ -1,32 +1,40 @@
 name: Sync videos
+
 on:
   schedule:
     - cron: "23 9 * * *"
   push:
     branches: [main]
-    paths: ["channels.txt", "engine/**", ".github/workflows/sync.yml"]
+    paths:
+      - "channels.txt"
+      - "engine/**"
+      - ".github/workflows/sync.yml"
   workflow_dispatch:
     inputs:
       doctor:
-        description: Only print diagnostics (no downloads)
+        description: Only print diagnostics
         type: boolean
         default: false
       retry_failed:
-        description: Retry videos that failed 3 times
+        description: Retry failed videos
         type: boolean
         default: false
+
 permissions:
   contents: write
   actions: write
   pages: write
   id-token: write
+
 concurrency:
   group: bachelor-sync
   cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 355
+
     env:
       GH_TOKEN: ${{ github.token }}
       CHANNEL_URL: ${{ vars.CHANNEL_URL || 'https://www.febspot.com/md-shaifuddin/' }}
@@ -39,56 +47,94 @@ jobs:
       MAX_HEIGHT: ${{ vars.MAX_HEIGHT || '4320' }}
       RENDITIONS: ${{ vars.RENDITIONS || '0' }}
       RETRY_FAILED: ${{ inputs.retry_failed && '1' || '0' }}
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Tools
+
+      - name: Install tools
         run: |
-          if ! ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          fi
-          pip install -q -U yt-dlp requests beautifulsoup4 
-      - name: Keep the schedule enabled
-        continue-on-error: true
-        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/sync.yml/enable"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -U yt-dlp requests beautifulsoup4
+
       - name: Git identity
         run: |
           git config user.name "bachelor[bot]"
           git config user.email "bachelor-bot@users.noreply.github.com"
-      - name: Febspot only (drop any YouTube links)
-        run: sed -i -E '/youtube\.com|youtu\.be/Id' series.txt channels.txt || true
+
+      - name: Remove YouTube links
+        run: |
+          sed -i -E '/youtube\.com|youtu\.be/Id' series.txt channels.txt || true
+
       - name: Sync
         id: sync
         run: python engine/febspot_only.py ${{ inputs.doctor && '--doctor' || '' }}
-      - name: Continue backfill in a new run
-        if: ${{ steps.sync.outcome == 'success' && steps.sync.outputs.remaining != '' && steps.sync.outputs.remaining != '0' && steps.sync.outputs.processed != '0' }}
-        run: gh workflow run sync.yml
+
+      - name: Save updated library
+        if: always()
+        run: |
+          git add data series.txt channels.txt || true
+          git diff --cached --quiet || git commit -m "Update Bachelor video library"
+          git push || true
+
   deploy:
     needs: sync
-    if: ${{ always() && needs.sync.result != 'skipped' }}
+    if: always() && needs.sync.result != 'skipped'
     runs-on: ubuntu-latest
-    concurrency:
-      group: pages
-      cancel-in-progress: false
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
     environment:
       name: github-pages
       url: ${{ steps.dep.outputs.page_url }}
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout latest main
+        uses: actions/checkout@v4
         with:
           ref: main
-      - run: |
+
+      - name: Build website
+        run: |
+          set -e
           mkdir -p _site/thumbs
+
           cp -r site/. _site/
           cp data/library.json _site/library.json
-          cp data/thumbs/*.jpg _site/thumbs/ 2>/dev/null || true
-          cp data/quality_report.md data/quality_report.json _site/ 2>/dev/null || true
+
+          if [ -d data/thumbs ]; then
+            cp -r data/thumbs/. _site/thumbs/
+          fi
+
+          for f in quality_report.md quality_report.json; do
+            if [ -f "data/$f" ]; then
+              cp "data/$f" "_site/$f"
+            fi
+          done
+
           touch _site/.nojekyll
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+
+          echo "Website contents:"
+          find _site -maxdepth 2 -type f | head -50
+
+          test -f _site/index.html
+          test -f _site/library.json
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-      - id: dep
+
+      - name: Deploy website
+        id: dep
         uses: actions/deploy-pages@v4
