@@ -1603,7 +1603,7 @@
   "599ff41d9673": "https://www.febspot.com/video/3504096"
  },
  "failed": {},
- "updated": "2026-12-21T01:10:49+00:00",
+ "updated": "2026-12-21T17:23:29+00:00",
  "checked": "2026-12-21T01:10:49+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
@@ -1635,5 +1635,10 @@
   "=share"
  ],
  "duplicates": {},
- "superseded": {}
+ "superseded": {},
+ "channels": [
+  "https://www.febspot.com/md-shaifuddin/",
+  "https://www.febspot.com/shakil23/",
+  "https://www.febspot.com/9bce8daa6444c292bf733a8dc76968b5/"
+ ]
 }
