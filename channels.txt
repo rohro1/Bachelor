@@ -1,10 +1,9 @@
 # ============================================================================
-#  FebVault channels  -  ONE Febspot channel URL per line.
-#  - Lines starting with # are ignored.  Blank lines are ignored.
-#  - Edit this file right on GitHub (pencil icon -> Commit). The sync starts
-#    automatically after you save a change.
-#  - Order matters only as a tie-breaker: if two accounts have an identical
-#    copy of an episode, the one listed first wins.
+#  Bachelor channels  -  ONE Febspot channel URL per line.
+#  - Lines starting with # and blank lines are ignored.
+#  - Edit on GitHub (pencil icon -> Commit); the sync starts automatically.
+#  - If two channels have an identical episode, the best quality / most complete
+#    copy wins; on an exact tie the channel listed first wins.
 #  - To stop syncing an account, delete its line (videos already saved stay).
 # ============================================================================
 https://www.febspot.com/md-shaifuddin/

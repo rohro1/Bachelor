@@ -3,3 +3,5 @@ __pycache__/
 bachelor_bundle.txt
 bachelor_diagnostic.txt
 *cookie*
+data/library.backup.json
+data/library.broken.json

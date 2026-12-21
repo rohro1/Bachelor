@@ -1,0 +1,467 @@
+============================================================
+ BACHELOR / FEBVAULT FINAL DIAGNOSTIC
+============================================================
+Date: 2026-12-21T00:52:52+00:00
+Repository: /workspaces/Bachelor
+
+
+============================================================
+ 1. REPOSITORY
+============================================================
+/workspaces/Bachelor
+main
+88c5f5d Fix media dependencies and production sync workflow
+origin	https://github.com/rohro1/Bachelor (fetch)
+origin	https://github.com/rohro1/Bachelor (push)
+
+>>> git -C /workspaces/Bachelor status --short
+?? BACHELOR_FINAL_DIAGNOSTIC.txt
+COMMAND EXIT: 0
+
+Git changes:
+
+============================================================
+ 2. PYTHON
+============================================================
+Python 3.14.2
+Name: yt-dlp
+Version: 2026.12.12
+Summary: A feature-rich command-line audio/video downloader
+Home-page: 
+Author: 
+Author-email: pukkandan <pukkandan.ytdlp@gmail.com>
+License-Expression: Unlicense
+Location: /home/codespace/.python/current/lib/python3.14/site-packages
+Requires: 
+Required-by: 
+
+Python executable:
+/home/codespace/.python/current/bin/python3
+
+Python syntax validation:
+PASS: Python syntax is valid.
+
+============================================================
+ 3. FFMPEG AND MEDIA TOOLS
+============================================================
+
+Checking ffmpeg:
+/usr/bin/ffmpeg
+ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers
+built with gcc 13 (Ubuntu 13.2.0-23ubuntu3)
+configuration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared
+
+Checking ffprobe:
+/usr/bin/ffprobe
+ffprobe version 6.1.1-3ubuntu5 Copyright (c) 2007-2023 the FFmpeg developers
+built with gcc 13 (Ubuntu 13.2.0-23ubuntu3)
+configuration: --prefix=/usr --extra-version=3ubuntu5 --toolchain=hardened --libdir=/usr/lib/x86_64-linux-gnu --incdir=/usr/include/x86_64-linux-gnu --arch=amd64 --enable-gpl --disable-stripping --disable-omx --enable-gnutls --enable-libaom --enable-libass --enable-libbs2b --enable-libcaca --enable-libcdio --enable-libcodec2 --enable-libdav1d --enable-libflite --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libglslang --enable-libgme --enable-libgsm --enable-libharfbuzz --enable-libmp3lame --enable-libmysofa --enable-libopenjpeg --enable-libopenmpt --enable-libopus --enable-librubberband --enable-libshine --enable-libsnappy --enable-libsoxr --enable-libspeex --enable-libtheora --enable-libtwolame --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx265 --enable-libxml2 --enable-libxvid --enable-libzimg --enable-openal --enable-opencl --enable-opengl --disable-sndio --enable-libvpl --disable-libmfx --enable-libdc1394 --enable-libdrm --enable-libiec61883 --enable-chromaprint --enable-frei0r --enable-ladspa --enable-libbluray --enable-libjack --enable-libpulse --enable-librabbitmq --enable-librist --enable-libsrt --enable-libssh --enable-libsvtav1 --enable-libx264 --enable-libzmq --enable-libzvbi --enable-lv2 --enable-sdl2 --enable-libplacebo --enable-librav1e --enable-pocketsphinx --enable-librsvg --enable-libjxl --enable-shared
+
+Checking yt-dlp:
+/home/codespace/.python/current/bin/yt-dlp
+[debug] Command-line config: ['-version']
+
+Usage: yt-dlp [OPTIONS] URL [URL...]
+
+============================================================
+ 4. GITHUB CLI AUTHENTICATION
+============================================================
+gh version 2.103.3 (2026-10-26)
+https://github.com/cli/cli/releases/tag/v2.103.3
+
+Authentication status (token hidden):
+github.com
+  ✓ Logged in to github.com account rohro1 (GITHUB_TOKEN)
+  - Active account: true
+  - Git operations protocol: https
+  - Token: [REDACTED]
+
+Repository access:
+{"defaultBranchRef":{"name":"main"},"nameWithOwner":"rohro1/Bachelor","url":"https://github.com/rohro1/Bachelor","visibility":"PUBLIC"}
+
+============================================================
+ 5. GITHUB WORKFLOWS
+============================================================
+
+FILE: /workspaces/Bachelor/.github/workflows/sync.yml
+     1	name: Sync videos
+     2	
+     3	on:
+     4	  schedule:
+     5	    - cron: "23 9 * * *"
+     6	  push:
+     7	    branches: [main]
+     8	    paths:
+     9	      - "channels.txt"
+    10	      - "engine/**"
+    11	      - ".github/workflows/sync.yml"
+    12	  workflow_dispatch:
+    13	    inputs:
+    14	      doctor:
+    15	        description: Only print diagnostics
+    16	        type: boolean
+    17	        default: false
+    18	      retry_failed:
+    19	        description: Retry failed videos
+    20	        type: boolean
+    21	        default: false
+    22	
+    23	permissions:
+    24	  contents: write
+    25	  actions: write
+    26	  pages: write
+    27	  id-token: write
+    28	
+    29	concurrency:
+    30	  group: bachelor-sync
+    31	  cancel-in-progress: false
+    32	
+    33	jobs:
+    34	  sync:
+    35	    runs-on: ubuntu-latest
+    36	    timeout-minutes: 355
+    37	
+    38	    env:
+    39	      GH_TOKEN: ${{ github.token }}
+    40	      CHANNEL_URL: ${{ vars.CHANNEL_URL || 'https://www.febspot.com/md-shaifuddin/' }}
+    41	      CHANNEL_URLS: ${{ vars.CHANNEL_URLS }}
+    42	      TITLE_KEYWORDS: ${{ vars.TITLE_KEYWORDS }}
+    43	      SINCE_DATE: ${{ vars.SINCE_DATE }}
+    44	      VIDEO_URL_REGEX: ${{ vars.VIDEO_URL_REGEX }}
+    45	      TIME_BUDGET_MIN: ${{ vars.TIME_BUDGET_MIN }}
+    46	      DURATION_TOLERANCE: ${{ vars.DURATION_TOLERANCE }}
+    47	      MAX_HEIGHT: ${{ vars.MAX_HEIGHT || '4320' }}
+    48	      RENDITIONS: ${{ vars.RENDITIONS || '0' }}
+    49	      RETRY_FAILED: ${{ inputs.retry_failed && '1' || '0' }}
+    50	
+    51	    steps:
+    52	      - uses: actions/checkout@v4
+    53	
+    54	      - name: Install FFmpeg
+    55	        run: |
+    56	          sudo apt-get update
+    57	          sudo apt-get install -y ffmpeg
+    58	          ffmpeg -version
+    59	          ffprobe -version
+    60	
+    61	      - uses: actions/setup-python@v5
+    62	        with:
+    63	          python-version: "3.12"
+    64	
+    65	      - name: Install tools
+    66	        run: |
+    67	          sudo apt-get update -qq
+    68	          sudo apt-get install -y -qq ffmpeg
+    69	          pip install -U yt-dlp requests beautifulsoup4
+    70	
+    71	      - name: Git identity
+    72	        run: |
+    73	          git config user.name "bachelor[bot]"
+    74	          git config user.email "bachelor-bot@users.noreply.github.com"
+    75	
+    76	      - name: Remove YouTube links
+    77	        run: |
+    78	          sed -i -E '/youtube\.com|youtu\.be/Id' series.txt channels.txt || true
+    79	
+    80	      - name: Sync
+    81	        id: sync
+    82	        run: python engine/febspot_only.py ${{ inputs.doctor && '--doctor' || '' }}
+    83	
+    84	      - name: Save updated library
+    85	        if: always()
+    86	        run: |
+    87	          git add data series.txt channels.txt || true
+    88	          git diff --cached --quiet || git commit -m "Update Bachelor video library"
+    89	          git push || true
+    90	
+    91	  deploy:
+    92	    needs: sync
+    93	    if: always() && needs.sync.result != 'skipped'
+    94	    runs-on: ubuntu-latest
+    95	
+    96	    permissions:
+    97	      contents: read
+    98	      pages: write
+    99	      id-token: write
+   100	
+   101	    environment:
+   102	      name: github-pages
+   103	      url: ${{ steps.dep.outputs.page_url }}
+   104	
+   105	    steps:
+   106	      - name: Checkout latest main
+   107	        uses: actions/checkout@v4
+   108	        with:
+   109	          ref: main
+   110	
+   111	      - name: Build website
+   112	        run: |
+   113	          set -e
+   114	          mkdir -p _site/thumbs
+   115	
+   116	          cp -r site/. _site/
+   117	          cp data/library.json _site/library.json
+   118	
+   119	          if [ -d data/thumbs ]; then
+   120	            cp -r data/thumbs/. _site/thumbs/
+   121	          fi
+   122	
+   123	          for f in quality_report.md quality_report.json; do
+   124	            if [ -f "data/$f" ]; then
+   125	              cp "data/$f" "_site/$f"
+   126	            fi
+   127	          done
+   128	
+   129	          touch _site/.nojekyll
+   130	
+   131	          echo "Website contents:"
+   132	          find _site -maxdepth 2 -type f | head -50
+   133	
+   134	          test -f _site/index.html
+   135	          test -f _site/library.json
+   136	
+   137	      - name: Configure Pages
+   138	        uses: actions/configure-pages@v5
+   139	
+   140	      - name: Upload Pages artifact
+   141	        uses: actions/upload-pages-artifact@v3
+   142	        with:
+   143	          path: _site
+   144	
+   145	      - name: Deploy website
+   146	        id: dep
+   147	        uses: actions/deploy-pages@v4
+
+FILE: /workspaces/Bachelor/.github/workflows/pages.yml
+     1	name: Deploy site
+     2	
+     3	on:
+     4	  workflow_dispatch:
+     5	  push:
+     6	    branches: [main]
+     7	    paths:
+     8	      - "site/**"
+     9	      - "data/library.json"
+    10	      - "data/thumbs/**"
+    11	      - "data/quality_report.*"
+    12	      - ".github/workflows/pages.yml"
+    13	
+    14	permissions:
+    15	  contents: read
+    16	  pages: write
+    17	  id-token: write
+    18	
+    19	concurrency:
+    20	  group: pages
+    21	  cancel-in-progress: false
+    22	
+    23	jobs:
+    24	  deploy:
+    25	    runs-on: ubuntu-latest
+    26	
+    27	    environment:
+    28	      name: github-pages
+    29	      url: ${{ steps.dep.outputs.page_url }}
+    30	
+    31	    steps:
+    32	      - name: Checkout repository
+    33	        uses: actions/checkout@v4
+    34	
+    35	      - name: Build website
+    36	        run: |
+    37	          set -e
+    38	          mkdir -p _site/thumbs
+    39	
+    40	          cp -r site/. _site/
+    41	          cp data/library.json _site/library.json
+    42	
+    43	          if [ -d data/thumbs ]; then
+    44	            cp -r data/thumbs/. _site/thumbs/
+    45	          fi
+    46	
+    47	          for f in quality_report.md quality_report.json; do
+    48	            if [ -f "data/$f" ]; then
+    49	              cp "data/$f" "_site/$f"
+    50	            fi
+    51	          done
+    52	
+    53	          touch _site/.nojekyll
+    54	
+    55	          test -f _site/index.html
+    56	          test -f _site/library.json
+    57	
+    58	          echo "Pages files ready:"
+    59	          find _site -maxdepth 2 -type f | head -50
+    60	
+    61	      - name: Configure Pages
+    62	        uses: actions/configure-pages@v5
+    63	
+    64	      - name: Upload Pages artifact
+    65	        uses: actions/upload-pages-artifact@v3
+    66	        with:
+    67	          path: _site
+    68	
+    69	      - name: Deploy website
+    70	        id: dep
+    71	        uses: actions/deploy-pages@v4
+
+============================================================
+ 6. ENGINE CONFIGURATION
+============================================================
+Relevant configuration:
+
+Important function definitions:
+
+============================================================
+ 7. DATA FILES
+============================================================
+
+FOUND: /workspaces/Bachelor/data/library.json
+-rw-rw-rw- 1 codespace codespace 45K Dec 21 00:36 /workspaces/Bachelor/data/library.json
+
+MISSING: /workspaces/Bachelor/data/manifest.json
+
+FOUND: /workspaces/Bachelor/series.txt
+-rw-rw-rw- 1 codespace codespace 370 Dec 21 00:22 /workspaces/Bachelor/series.txt
+
+FOUND: /workspaces/Bachelor/data/activity.log
+-rw-rw-rw- 1 codespace codespace 124 Dec 21 00:36 /workspaces/Bachelor/data/activity.log
+
+Data directory:
+/workspaces/Bachelor/data/thumbs/9844fae35b80.jpg
+/workspaces/Bachelor/data/thumbs/47e09efa0cb6.jpg
+/workspaces/Bachelor/data/thumbs/6f81f94e0866.jpg
+/workspaces/Bachelor/data/thumbs/a16442439ea9.jpg
+/workspaces/Bachelor/data/thumbs/99f9ba334501.jpg
+/workspaces/Bachelor/data/thumbs/61071641fdcc.jpg
+/workspaces/Bachelor/data/thumbs/62d1b149f1e2.jpg
+/workspaces/Bachelor/data/thumbs/f880cfc2b75a.jpg
+/workspaces/Bachelor/data/thumbs/3a35e2fcd1b8.jpg
+/workspaces/Bachelor/data/thumbs/afd8ee5678f5.jpg
+/workspaces/Bachelor/data/thumbs/386fa54f1b32.jpg
+/workspaces/Bachelor/data/thumbs/8442e2fb940e.jpg
+/workspaces/Bachelor/data/thumbs/a5cd46733c44.jpg
+/workspaces/Bachelor/data/thumbs/e17a1209a417.jpg
+/workspaces/Bachelor/data/thumbs/29d903d81a92.jpg
+/workspaces/Bachelor/data/thumbs/b6a3ff38734e.jpg
+/workspaces/Bachelor/data/thumbs/dabbdb34aad8.jpg
+/workspaces/Bachelor/data/thumbs/ad296a4d84cf.jpg
+/workspaces/Bachelor/data/thumbs/e6ff833f361c.jpg
+/workspaces/Bachelor/data/thumbs/ee990f49258c.jpg
+/workspaces/Bachelor/data/thumbs/867e9c343ad8.jpg
+/workspaces/Bachelor/data/thumbs/ed8a817ee094.jpg
+/workspaces/Bachelor/data/thumbs/42e87ad25113.jpg
+/workspaces/Bachelor/data/thumbs/62b4376da257.jpg
+/workspaces/Bachelor/data/thumbs/983711860f7e.jpg
+/workspaces/Bachelor/data/thumbs/1b571ea74e50.jpg
+/workspaces/Bachelor/data/thumbs/79b80f841052.jpg
+/workspaces/Bachelor/data/thumbs/efecda7b0a7a.jpg
+/workspaces/Bachelor/data/thumbs/00a81286fbab.jpg
+/workspaces/Bachelor/data/thumbs/dbe2e82add41.jpg
+/workspaces/Bachelor/data/thumbs/215ff254ca95.jpg
+/workspaces/Bachelor/data/thumbs/1acf7b3a25f0.jpg
+/workspaces/Bachelor/data/thumbs/14ce48605267.jpg
+/workspaces/Bachelor/data/thumbs/83f79ed9c198.jpg
+/workspaces/Bachelor/data/thumbs/d38ba8ce590a.jpg
+/workspaces/Bachelor/data/thumbs/224d7e3a007a.jpg
+/workspaces/Bachelor/data/thumbs/b259b8ac2254.jpg
+/workspaces/Bachelor/data/thumbs/ca57901fc1bd.jpg
+/workspaces/Bachelor/data/thumbs/2d588601cd0c.jpg
+/workspaces/Bachelor/data/thumbs/0cc98d8e08ad.jpg
+/workspaces/Bachelor/data/thumbs/9a082cb730d2.jpg
+/workspaces/Bachelor/data/thumbs/f093721593ab.jpg
+/workspaces/Bachelor/data/thumbs/43bccd99f3f7.jpg
+/workspaces/Bachelor/data/thumbs/393aef910cdf.jpg
+/workspaces/Bachelor/data/thumbs/c5114b1597a4.jpg
+/workspaces/Bachelor/data/thumbs/596de5edcd10.jpg
+/workspaces/Bachelor/data/thumbs/7ae27a288eb9.jpg
+/workspaces/Bachelor/data/thumbs/33ffef01a3c7.jpg
+/workspaces/Bachelor/data/thumbs/a821bceaee39.jpg
+/workspaces/Bachelor/data/thumbs/a78fa202018b.jpg
+/workspaces/Bachelor/data/thumbs/023cd2d059db.jpg
+/workspaces/Bachelor/data/activity.log
+/workspaces/Bachelor/data/library.json
+
+============================================================
+ 8. LIBRARY JSON VALIDATION
+============================================================
+JSON: VALID
+Version: 1
+Videos: 51
+Series: 5
+Thumbnail flags: 51
+Missing thumbnail flags: 0
+Videos without parts: 0
+Videos without dates: 0
+Videos without source: 0
+Videos without IDs: 0
+
+============================================================
+ 9. THUMBNAIL DIAGNOSTICS
+============================================================
+Thumbnail directory exists.
+Thumbnail count:
+51
+
+Directory size:
+928K	/workspaces/Bachelor/data/thumbs
+
+============================================================
+ 10. GITHUB ACTIONS RUNS
+============================================================
+Recent repository workflow runs:
+50702166219	Deploy site	completed	success	2026-12-21T00:38:25Z	main
+50702068526	Deploy site	completed	success	2026-12-21T00:37:34Z	main
+50702018356	Deploy site	completed	success	2026-12-21T00:37:05Z	main
+50702018312	Sync videos	completed	success	2026-12-21T00:37:05Z	main
+50701662999	Deploy site	completed	failure	2026-12-21T00:33:58Z	main
+50701067840	Deploy site	completed	failure	2026-12-21T00:28:42Z	main
+50700723817	Deploy site	completed	failure	2026-12-21T00:25:23Z	main
+50700609480	Deploy site	completed	failure	2026-12-21T00:24:18Z	main
+50700527936	Deploy site	completed	failure	2026-12-21T00:23:34Z	main
+50700527869	Sync videos	completed	failure	2026-12-21T00:23:34Z	main
+50699446334	Deploy site	completed	failure	2026-12-21T00:13:54Z	main
+50699446245	Sync videos	completed	failure	2026-12-21T00:13:54Z	main
+
+============================================================
+ 11. WORKFLOW ENVIRONMENT SETTINGS
+============================================================
+Workflow references to relevant variables:
+/workspaces/Bachelor/.github/workflows/sync.yml:40:      CHANNEL_URL: ${{ vars.CHANNEL_URL || 'https://www.febspot.com/md-shaifuddin/' }}
+/workspaces/Bachelor/.github/workflows/sync.yml:41:      CHANNEL_URLS: ${{ vars.CHANNEL_URLS }}
+/workspaces/Bachelor/.github/workflows/sync.yml:42:      TITLE_KEYWORDS: ${{ vars.TITLE_KEYWORDS }}
+/workspaces/Bachelor/.github/workflows/sync.yml:43:      SINCE_DATE: ${{ vars.SINCE_DATE }}
+/workspaces/Bachelor/.github/workflows/sync.yml:45:      TIME_BUDGET_MIN: ${{ vars.TIME_BUDGET_MIN }}
+/workspaces/Bachelor/.github/workflows/sync.yml:47:      MAX_HEIGHT: ${{ vars.MAX_HEIGHT || '4320' }}
+/workspaces/Bachelor/.github/workflows/sync.yml:48:      RENDITIONS: ${{ vars.RENDITIONS || '0' }}
+/workspaces/Bachelor/.github/workflows/sync.yml:49:      RETRY_FAILED: ${{ inputs.retry_failed && '1' || '0' }}
+
+Local environment variable presence (values hidden):
+MAX_HEIGHT: NOT SET
+RENDITIONS: NOT SET
+CHANNEL_URL: NOT SET
+TITLE_KEYWORDS: NOT SET
+SINCE_DATE: NOT SET
+TIME_BUDGET_MIN: NOT SET
+YT_COOKIES: NOT SET
+GITHUB_TOKEN: SET [VALUE HIDDEN]
+
+============================================================
+ 12. SYSTEM AND DISK SPACE
+============================================================
+Linux codespaces-42078b 6.8.0-1073-azure #82~22.04.1-Ubuntu SMP Tue Oct 27 22:13:07 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/loop4       32G   13G   18G  42% /workspaces
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       4.7Gi       136Mi        67Mi       3.3Gi       3.1Gi
+Swap:             0B          0B          0B
+
+============================================================
+ 13. FINAL GIT STATUS
+============================================================
+?? BACHELOR_FINAL_DIAGNOSTIC.txt
+
+============================================================
+ DIAGNOSTIC COMPLETE
+ READ ONLY: NO PUSHES, COMMITS OR WORKFLOW TRIGGERS
+============================================================

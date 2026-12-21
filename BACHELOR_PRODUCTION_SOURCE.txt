@@ -1,0 +1,1203 @@
+BACHELOR PRODUCTION SOURCE REPORT
+======================================================================
+
+
+======================================================================
+FILE: engine/sync.py
+======================================================================
+Lines: 935
+
+0001: #!/usr/bin/env python3
+0002: """FebVault v2: mirror Febspot + YouTube into GitHub release assets, build thumbnails,
+0003: lower-quality renditions, series folders, and publish data/library.json."""
+0004: import argparse, datetime as dt, hashlib, html as htmlmod, json, os, re, shutil, subprocess, sys, time, traceback
+0005: from concurrent.futures import ThreadPoolExecutor
+0006: from pathlib import Path
+0007: from urllib.parse import urljoin, urlparse, unquote
+0008: 
+0009: import requests
+0010: import yt_dlp
+0011: from bs4 import BeautifulSoup
+0012: 
+0013: ROOT = Path(__file__).resolve().parent.parent
+0014: MANIFEST = ROOT / "data" / "library.json"
+0015: THUMBS = ROOT / "data" / "thumbs"
+0016: SERIES_FILE = ROOT / "series.txt"
+0017: WORK = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "febvault"
+0018: COOKIES = WORK / "yt_cookies.txt"
+0019: UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+0020:       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+0021: HEADERS = {"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"}
+0022: 
+0023: CHANNEL = os.environ.get("CHANNEL_URL", "").strip()
+0024: KEYWORDS = [k.strip().casefold() for k in os.environ.get("TITLE_KEYWORDS", "").split(",") if k.strip()]
+0025: SINCE = os.environ.get("SINCE_DATE", "").strip()
+0026: VIDEO_RE = re.compile(os.environ.get("VIDEO_URL_REGEX") or
+0027:                       r"febspot\.com/(?:video|videos|watch|v)/[^/?#\s\"'<>]+", re.I)
+0028: BUDGET = float(os.environ.get("TIME_BUDGET_MIN") or 290) * 60
+0029: REPO = os.environ.get("GITHUB_REPOSITORY", "")
+0030: RETRY_FAILED = os.environ.get("RETRY_FAILED") == "1"
+0031: MAX_H = int(os.environ.get("MAX_HEIGHT") or 1080)           # highest resolution to keep
+0032: RENDITIONS = sorted({int(x) for x in re.findall(r"\d+", os.environ.get("RENDITIONS") or "720,480")
+0033:                      if int(x) > 0}, reverse=True)           # extra lower qualities (0 = none)
+0034: PART_LIMIT = 1_900_000_000
+0035: MAX_ASSETS = 900
+0036: MAX_TRIES = 3
+0037: T0 = time.monotonic()
+0038: NEXT_WORDS = {"next", "next »", "next ›", "»", "›", ">", "more", "load more", "show more"}
+0039: _last_deploy = [None]
+0040: 
+0041: 
+0042: ACTIVITY = []
+0043: 
+0044: 
+0045: def log(m):
+0046:     print(m, flush=True)
+0047:     ACTIVITY.append(f"{dt.datetime.now(dt.timezone.utc):%m-%d %H:%M:%S} {str(m)[:300]}")
+0048:     del ACTIVITY[:-400]
+0049: 
+0050: 
+0051: def sh(cmd, **kw):
+0052:     r = subprocess.run(cmd, text=True, capture_output=True, **kw)
+0053:     if r.returncode:
+0054:         raise RuntimeError(f"{cmd[0]} failed: {(r.stderr or r.stdout).strip()[-600:]}")
+0055:     return r.stdout
+0056: 
+0057: 
+0058: def now_iso():
+0059:     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+0060: 
+0061: 
+0062: def out_of_time():
+0063:     return time.monotonic() - T0 > BUDGET
+0064: 
+0065: 
+0066: def is_yt(u):
+0067:     return "youtube.com" in u or "youtu.be" in u
+0068: 
+0069: 
+0070: def yopts(headers=None, **kw):
+0071:     o = {"quiet": True, "no_warnings": True}
+0072:     if headers:
+0073:         o["http_headers"] = headers
+0074:     if COOKIES.exists():
+0075:         o["cookiefile"] = str(COOKIES)
+0076:     o.update(kw)
+0077:     return o
+0078: 
+0079: 
+0080: # ------------------------------------------------------------------ series.txt
+0081: def ntitle(t):
+0082:     return re.sub(r"[\s_|·•:;,\-–—]+", " ", (t or "").casefold()).strip()
+0083: 
+0084: 
+0085: def load_cfg():
+0086:     cfg = {"channels": [], "series": [], "hide": []}
+0087:     if not SERIES_FILE.exists():
+0088:         return cfg
+0089:     sec = None
+0090:     for raw in SERIES_FILE.read_text(encoding="utf-8-sig").splitlines():
+0091:         line = raw.strip()
+0092:         if not line or line.startswith("#"):
+0093:             continue
+0094:         mm = re.fullmatch(r"\[(\w+)\]", line)
+0095:         if mm:
+0096:             sec = mm[1].lower()
+0097:             continue
+0098:         if sec == "channels":
+0099:             cfg["channels"].append(line)
+0100:         elif sec == "series":
+0101:             name, _, kws = line.partition("|")
+0102:             cfg["series"].append({"id": "s%d" % (len(cfg["series"]) + 1), "name": name.strip(),
+0103:                                   "keywords": [ntitle(k) for k in kws.split(",") if k.strip()]})
+0104:         elif sec == "hide":
+0105:             cfg["hide"] += [h.strip() for h in line.split(",") if h.strip()]
+0106:     return cfg
+0107: 
+0108: 
+0109: CFG = load_cfg()
+0110: 
+0111: 
+0112: def series_of(title):
+0113:     t = " " + ntitle(title) + " "
+0114:     for s in CFG["series"]:
+0115:         for k in s["keywords"]:
+0116:             if re.search(r"(?<![a-z0-9])" + re.escape(k) + r"(?![0-9])", t):
+0117:                 return s["id"]
+0118:     return None
+0119: 
+0120: 
+0121: def ep_of(title):
+0122:     mm = re.search(r"(?<![a-z])ep(?:isode)?\.? ?0*(\d+)", ntitle(title))
+0123:     return int(mm[1]) if mm else None
+0124: 
+0125: 
+0126: def assign(m):
+0127:     for v in m["videos"]:
+0128:         v["series"] = series_of(v["title"]) or "other"
+0129:         e = ep_of(v["title"])
+0130:         if e:
+0131:             v["ep"] = e
+0132:         else:
+0133:             v.pop("ep", None)
+0134:     m["series"] = [{"id": s["id"], "name": s["name"]} for s in CFG["series"]]
+0135:     m["hide"] = CFG["hide"]
+0136: 
+0137: 
+0138: # ------------------------------------------------------------------ web helpers
+0139: def get(url, tries=3):
+0140:     for i in range(tries):
+0141:         try:
+0142:             r = requests.get(url, headers=HEADERS, timeout=30)
+0143:             if r.status_code == 200:
+0144:                 return r.text
+0145:             if r.status_code in (403, 404, 410):
+0146:                 log(f"  HTTP {r.status_code} for {url}")
+0147:                 return ""
+0148:         except requests.RequestException:
+0149:             pass
+0150:         time.sleep(2 * (i + 1))
+0151:     return ""
+0152: 
+0153: 
+0154: def norm(u):
+0155:     p = urlparse(u)
+0156:     return f"https://{p.netloc.lower()}{p.path.rstrip('/')}"
+0157: 
+0158: 
+0159: def vid(u):
+0160:     return hashlib.sha1(norm(u).encode()).hexdigest()[:12]
+0161: 
+0162: 
+0163: def yvid(video_id):
+0164:     return "yt" + hashlib.sha1(("youtube:" + video_id).encode()).hexdigest()[:10]
+0165: 
+0166: 
+0167: def crawl():
+0168:     found, seen, todo = {}, set(), [CHANNEL]
+0169:     base = urlparse(CHANNEL)
+0170:     pages = 0
+0171: 
+0172:     def scan(u, html):
+0173:         new = 0
+0174:         soup = BeautifulSoup(html, "html.parser")
+0175:         for a in soup.find_all("a", href=True):
+0176:             href = urljoin(u, a["href"]).split("#")[0]
+0177:             if VIDEO_RE.search(href):
+0178:                 n = norm(href)
+0179:                 text = (a.get_text(" ", strip=True) or a.get("title") or "").strip()
+0180:                 if n not in found:
+0181:                     found[n] = text
+0182:                     new += 1
+0183:                 elif not found[n]:
+0184:                     found[n] = text
+0185:         nxt = []
+0186:         for a in soup.find_all("a", href=True):
+0187:             href = urljoin(u, a["href"]).split("#")[0]
+0188:             pu = urlparse(href)
+0189:             if pu.netloc != base.netloc or href in seen or href in todo:
+0190:                 continue
+0191:             txt = a.get_text(" ", strip=True).lower()
+0192:             rel = " ".join(a.get("rel") or [])
+0193:             paged = re.search(r"([?&]page=\d+|/page/\d+|[?&]p=\d+)", href) and \
+0194:                 pu.path.startswith(base.path.rstrip("/"))
+0195:             if "next" in rel or txt in NEXT_WORDS or paged:
+0196:                 nxt.append(href)
+0197:         return new, nxt
+0198: 
+0199:     while todo and pages < 300:
+0200:         u = todo.pop(0)
+0201:         if u in seen:
+0202:             continue
+0203:         seen.add(u)
+0204:         pages += 1
+0205:         html = get(u)
+0206:         if not html:
+0207:             continue
+0208:         _, nxt = scan(u, html)
+0209:         todo.extend(nxt)
+0210:     if pages == 1:
+0211:         for n in range(2, 300):
+0212:             u = CHANNEL + ("&" if "?" in CHANNEL else "?") + f"page={n}"
+0213:             html = get(u)
+0214:             if not html:
+0215:                 break
+0216:             new, _ = scan(u, html)
+0217:             if new == 0:
+0218:                 break
+0219:     return {u: t for u, t in found.items()}
+0220: 
+0221: 
+0222: DATE_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
+0223: MEDIA_RE = re.compile(r"""["'(]((?:https?:)?[^"'<>\s()\\]+?\.(?:m3u8|mp4|webm|mov|mkv)(?:\?[^"'<>\s()\\]*)?)""", re.I)
+0224: 
+0225: 
+0226: def parse_date(s):
+0227:     m = DATE_RE.search(s or "")
+0228:     if not m:
+0229:         return None
+0230:     try:
+0231:         return dt.date(int(m[1]), int(m[2]), int(m[3])).isoformat()
+0232:     except ValueError:
+0233:         return None
+0234: 
+0235: 
+0236: def media_urls(html, base):
+0237:     html = html.replace("\\/", "/")
+0238:     soup = BeautifulSoup(html, "html.parser")
+0239:     out = []
+0240: 
+0241:     def add(u):
+0242:         u = htmlmod.unescape((u or "").strip())
+0243:         if not u or u.startswith(("data:", "blob:", "javascript:")):
+0244:             return
+0245:         u = urljoin(base, u)
+0246:         if u.startswith("http") and u not in out:
+0247:             out.append(u)
+0248: 
+0249:     for p in ("og:video", "og:video:url", "og:video:secure_url"):
+0250:         t = soup.find("meta", attrs={"property": p})
+0251:         if t:
+0252:             add(t.get("content"))
+0253:     for t in soup.find_all(["video", "source"]):
+0254:         add(t.get("src"))
+0255:         add(t.get("data-src"))
+0256:     for m in MEDIA_RE.findall(html):
+0257:         add(m)
+0258:     return sorted(out, key=lambda u: ".m3u8" not in u)
+0259: 
+0260: 
+0261: def page_info(url):
+0262:     html = get(url)
+0263:     if not html:
+0264:         return None
+0265:     soup = BeautifulSoup(html, "html.parser")
+0266: 
+0267:     def meta(*names):
+0268:         for n in names:
+0269:             t = (soup.find("meta", attrs={"property": n}) or soup.find("meta", attrs={"name": n})
+0270:                  or soup.find("meta", attrs={"itemprop": n}))
+0271:             if t and t.get("content"):
+0272:                 return t["content"].strip()
+0273:         return None
+0274: 
+0275:     title = meta("og:title", "twitter:title") or (soup.title.string.strip() if soup.title and soup.title.string else "")
+0276:     title = re.sub(r"\s*[|\-–]\s*Febspot.*$", "", title, flags=re.I).strip()
+0277:     raw = meta("article:published_time", "uploadDate", "datePublished", "og:video:release_date", "og:updated_time")
+0278:     if not raw:
+0279:         m = re.search(r'"(?:uploadDate|datePublished)"\s*:\s*"([^"]+)"', html)
+0280:         raw = m.group(1) if m else None
+0281:     if not raw:
+0282:         t = soup.find("time", attrs={"datetime": True})
+0283:         raw = t["datetime"] if t else None
+0284:     return {"title": title, "date": parse_date(raw), "media": media_urls(html, url), "html": html}
+0285: 
+0286: 
+0287: # ------------------------------------------------------------------ YouTube
+0288: def yt_list(url):
+0289:     u = url.strip()
+0290:     if re.search(r"youtube\.com/(@[^/?#]+|channel/[^/?#]+|c/[^/?#]+|user/[^/?#]+)/?$", u):
+0291:         u = u.rstrip("/") + "/videos"
+0292:     out = []
+0293: 
+0294:     def walk(es):
+0295:         for e in es or []:
+0296:             if not e:
+0297:                 continue
+0298:             if e.get("_type") == "playlist" and e.get("entries") is not None:
+0299:                 walk(e["entries"])
+0300:             elif e.get("id"):
+0301:                 out.append((f"https://www.youtube.com/watch?v={e['id']}", (e.get("title") or "").strip()))
+0302: 
+0303:     try:
+0304:         with yt_dlp.YoutubeDL(yopts(extract_flat="in_playlist", skip_download=True)) as y:
+0305:             info = y.extract_info(u, download=False)
+0306:         walk(info.get("entries"))
+0307:     except Exception as ex:
+0308:         log(f"  YouTube list failed for {u}: {str(ex)[:250]}")
+0309:     return out
+0310: 
+0311: 
+0312: def gather_yt(item):
+0313:     url, flat_title = item
+0314:     try:
+0315:         with yt_dlp.YoutubeDL(yopts(noplaylist=True)) as y:
+0316:             info = y.extract_info(url, download=False)
+0317:     except Exception as e:
+0318:         log(f"  YouTube info failed {url}: {str(e)[:160]}")
+0319:         return ("retry", yvid(url.split("v=")[1]))
+0320:     up = str(info.get("upload_date") or "")
+0321:     date = f"{up[:4]}-{up[4:6]}-{up[6:]}" if re.fullmatch(r"\d{8}", up) else None
+0322:     return ("ok", {"id": yvid(url.split("v=")[1]), "title": (info.get("title") or flat_title).strip(),
+0323:                    "source": url, "date": date, "media": []})
+0324: 
+0325: 
+0326: # ------------------------------------------------------------------ manifest + git
+0327: def load():
+0328:     if MANIFEST.exists():
+0329:         try:
+0330:             return json.loads(MANIFEST.read_text())
+0331:         except ValueError:
+0332:             pass
+0333:     return {"version": 2, "videos": [], "skipped": {}, "failed": {}}
+0334: 
+0335: 
+0336: def save(m):
+0337:     m["videos"].sort(key=lambda v: (v.get("date") or "", v["id"]), reverse=True)
+0338:     m["channel"], m["updated"] = CHANNEL, now_iso()
+0339:     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+0340:     tmp = MANIFEST.with_suffix(".tmp")
+0341:     tmp.write_text(json.dumps(m, indent=1, ensure_ascii=False))
+0342:     tmp.replace(MANIFEST)
+0343: 
+0344: 
+0345: def commit(msg):
+0346:     try:
+0347:         (ROOT / "data" / "activity.log").write_text("\n".join(ACTIVITY) + "\n", encoding="utf-8")
+0348:     except Exception:
+0349:         pass
+0350:     subprocess.run(["git", "-C", str(ROOT), "add", "data"], check=True)
+0351:     if subprocess.run(["git", "-C", str(ROOT), "diff", "--cached", "--quiet"]).returncode == 0:
+0352:         return
+0353:     subprocess.run(["git", "-C", str(ROOT), "commit", "-q", "-m", msg], check=True)
+0354:     for _ in range(3):
+0355:         if subprocess.run(["git", "-C", str(ROOT), "push", "-q", "origin", "HEAD:main"]).returncode == 0:
+0356:             return
+0357:         subprocess.run(["git", "-C", str(ROOT), "pull", "-q", "--rebase", "origin", "main"])
+0358:     log("WARNING: could not push the library file; it will be retried next commit")
+0359: 
+0360: 
+0361: def deploy_now(force=False):
+0362:     """Ask the Pages workflow to publish the latest data (throttled to once per 30 min)."""
+0363:     if not REPO:
+0364:         return
+0365:     if not force and _last_deploy[0] and time.monotonic() - _last_deploy[0] < 1800:
+0366:         return
+0367:     subprocess.run(["gh", "workflow", "run", "pages.yml", "-R", REPO], capture_output=True)
+0368:     _last_deploy[0] = time.monotonic()
+0369: 
+0370: 
+0371: # ------------------------------------------------------------------ GitHub releases
+0372: def split_url(u):
+0373:     mm = re.search(r"/download/([^/]+)/([^/?#]+)$", u)
+0374:     return (mm[1], unquote(mm[2])) if mm else (None, None)
+0375: 
+0376: 
+0377: class Releases:
+0378:     def __init__(self):
+0379:         self.c = {}
+0380: 
+0381:     def assets(self, tag):
+0382:         if tag in self.c:
+0383:             return self.c[tag]
+0384:         exists = subprocess.run(["gh", "release", "view", tag, "-R", REPO], capture_output=True).returncode == 0
+0385:         if not exists:
+0386:             sh(["gh", "release", "create", tag, "-R", REPO, "--title", tag,
+0387:                 "--notes", "FebVault video storage", "--latest=false"])
+0388:         rid = sh(["gh", "api", f"repos/{REPO}/releases/tags/{tag}", "--jq", ".id"]).strip()
+0389:         out = sh(["gh", "api", "--paginate", f"repos/{REPO}/releases/{rid}/assets?per_page=100",
+0390:                   "--jq", ".[] | [.name,.size,.state] | @tsv"])
+0391:         d = {}
+0392:         for line in out.splitlines():
+0393:             n, s, st = line.split("\t")
+0394:             if st == "uploaded":
+0395:                 d[n] = int(s)
+0396:         self.c[tag] = d
+0397:         return d
+0398: 
+0399:     def tag_for(self, year, need):
+0400:         n = 1
+0401:         while True:
+0402:             tag = f"archive-{year}" + ("" if n == 1 else f"-{n}")
+0403:             if len(self.assets(tag)) + need <= MAX_ASSETS:
+0404:                 return tag
+0405:             n += 1
+0406: 
+0407:     def upload(self, tag, path):
+0408:         size = path.stat().st_size
+0409:         if self.assets(tag).get(path.name) == size:
+0410:             return
+0411:         last = None
+0412:         for i in range(3):
+0413:             try:
+0414:                 sh(["gh", "release", "upload", tag, str(path), "-R", REPO, "--clobber"])
+0415:                 self.c.pop(tag, None)
+0416:                 if self.assets(tag).get(path.name) == size:
+0417:                     return
+0418:                 last = RuntimeError("size mismatch after upload")
+0419:             except Exception as e:
+0420:                 last = e
+0421:             time.sleep(5 * (i + 1))
+0422:         raise last
+0423: 
+0424:     def delete(self, tag, name):
+0425:         try:
+0426:             sh(["gh", "release", "delete-asset", tag, name, "-R", REPO, "-y"])
+0427:         except Exception as e:
+0428:             log(f"  could not delete old asset {name}: {str(e)[:120]}")
+0429:         self.c.pop(tag, None)
+0430: 
+0431: 
+0432: # ------------------------------------------------------------------ download + convert
+0433: def probe(path):
+0434:     j = json.loads(sh(["ffprobe", "-v", "error", "-print_format", "json", "-show_streams",
+0435:                        "-show_format", str(path)]))
+0436:     v = next((s for s in j["streams"] if s.get("codec_type") == "video"), None)
+0437:     a = next((s for s in j["streams"] if s.get("codec_type") == "audio"), None)
+0438:     return {"v": v, "a": a, "duration": float(j.get("format", {}).get("duration") or 0),
+0439:             "height": int(v.get("height") or 0) if v else 0}
+0440: 
+0441: 
+0442: def direct(url, ref, dest):
+0443:     with requests.get(url, headers={**HEADERS, "Referer": ref}, stream=True, timeout=60) as r:
+0444:         r.raise_for_status()
+0445:         with open(dest, "wb") as f:
+0446:             for ch in r.iter_content(1 << 20):
+0447:                 f.write(ch)
+0448: 
+0449: 
+0450: FMT = f"bv*[height<=?{MAX_H}]+ba/b[height<=?{MAX_H}]/bv*+ba/b"
+0451: 
+0452: 
+0453: def download(c, d):
+0454:     last = None
+0455:     yt = is_yt(c["source"])
+0456:     for src in [c["source"]] + c["media"][:6]:
+0457:         for p in d.glob("src.*"):
+0458:             p.unlink()
+0459:         try:
+0460:             opts = yopts(headers=None if yt else {**HEADERS, "Referer": c["source"]},
+0461:                          format=FMT, format_sort=["res", "vcodec:h264", "acodec:aac", "fps", "br"],
+0462:                          merge_output_format="mkv", outtmpl=str(d / "src.%(ext)s"), noplaylist=True,
+0463:                          retries=10, fragment_retries=10, concurrent_fragment_downloads=4)
+0464:             with yt_dlp.YoutubeDL(opts) as y:
+0465:                 info = y.extract_info(src, download=True)
+0466:             if info and info.get("entries"):
+0467:                 info = next(iter(info["entries"]))
+0468:             files = [p for p in d.glob("src.*") if p.suffix not in (".part", ".ytdl")]
+0469:             if files:
+0470:                 return max(files, key=lambda p: p.stat().st_size), info or {}
+0471:         except Exception as e:
+0472:             last = e
+0473:             if re.search(r"\.(mp4|webm|mov|mkv)(\?|$)", src, re.I):
+0474:                 try:
+0475:                     dest = d / "src.mp4"
+0476:                     direct(src, c["source"], dest)
+0477:                     if dest.stat().st_size > 0:
+0478:                         return dest, {}
+0479:                 except Exception as e2:
+0480:                     last = e2
+0481:     raise RuntimeError(f"could not download any media source: {str(last)[:300]}")
+0482: 
+0483: 
+0484: def best_height(src, media):
+0485:     """Highest height (<= MAX_H) currently offered by the source, 0 if unknown."""
+0486:     for s in [src] + list(media)[:3]:
+0487:         try:
+0488:             hdr = None if is_yt(s) else {**HEADERS, "Referer": src}
+0489:             with yt_dlp.YoutubeDL(yopts(headers=hdr, noplaylist=True)) as y:
+0490:                 inf = y.extract_info(s, download=False)
+0491:             hs = [f.get("height") or 0 for f in inf.get("formats", [])
+0492:                   if f.get("vcodec") != "none" and (f.get("height") or 0) <= MAX_H]
+0493:             if not hs and inf.get("height"):
+0494:                 hs = [inf["height"]]
+0495:             if hs and max(hs) > 0:
+0496:                 return max(hs)
+0497:         except Exception:
+0498:             continue
+0499:     return 0
+0500: 
+0501: 
+0502: def convert(src, dst):
+0503:     p = probe(src)
+0504:     v, a = p["v"], p["a"]
+0505:     if not v:
+0506:         raise RuntimeError("downloaded file has no video stream")
+0507:     ok_v = v.get("codec_name") == "h264" and v.get("pix_fmt") in ("yuv420p", "yuvj420p")
+0508:     ok_a = a is None or a.get("codec_name") == "aac"
+0509:     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(src), "-map", "0:v:0"]
+0510:     if a:
+0511:         cmd += ["-map", "0:a:0"]
+0512:     if ok_v:
+0513:         cmd += ["-c:v", "copy"]
+0514:     else:
+0515:         cmd += ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-preset", "medium",
+0516:                 "-crf", "17", "-pix_fmt", "yuv420p", "-profile:v", "high"]
+0517:     if a:
+0518:         cmd += ["-c:a", "copy"] if ok_a else ["-c:a", "aac", "-b:a", "192k"]
+0519:     cmd += ["-movflags", "+faststart", str(dst)]
+0520:     log(f"  {'remux (no quality loss)' if ok_v and ok_a else 'converting to H.264/AAC MP4'}")
+0521:     sh(cmd)
+0522: 
+0523: 
+0524: def transcode(src, dst, h):
+0525:     r = int(h * 4.2)
+0526:     sh(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(src), "-map", "0:v:0", "-map", "0:a:0?",
+0527:         "-vf", f"scale=-2:{h}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+0528:         "-maxrate", f"{r}k", "-bufsize", f"{2 * r}k", "-pix_fmt", "yuv420p", "-profile:v", "high",
+0529:         "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(dst)])
+0530: 
+0531: 
+0532: def thumb(src, dur, dest):
+0533:     THUMBS.mkdir(parents=True, exist_ok=True)
+0534:     t = 3 if dur < 20 else dur * 0.15
+0535:     tmp = dest.with_name(dest.stem + ".tmp.jpg")
+0536:     sh(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{t:.1f}", "-i", str(src),
+0537:         "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "6", str(tmp)], timeout=240)
+0538:     if tmp.exists() and tmp.stat().st_size > 0:
+0539:         tmp.replace(dest)
+0540:         return True
+0541:     return False
+0542: 
+0543: 
+0544: def split(mp4, d, base):
+0545:     size = mp4.stat().st_size
+0546:     final = d / f"{base}.mp4"
+0547:     if size <= PART_LIMIT:
+0548:         if mp4 != final:
+0549:             mp4.rename(final)
+0550:         return [final]
+0551:     dur = probe(mp4)["duration"]
+0552:     seg = dur * (PART_LIMIT * 0.85 / size)
+0553:     for _ in range(6):
+0554:         for old in d.glob(f"{base}_p*.mp4"):
+0555:             old.unlink()
+0556:         sh(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(mp4), "-map", "0",
+0557:             "-c", "copy", "-f", "segment", "-segment_time", f"{seg:.0f}", "-reset_timestamps", "1",
+0558:             "-segment_start_number", "1", "-segment_format", "mp4",
+0559:             "-segment_format_options", "movflags=+faststart", str(d / f"{base}_p%02d.mp4")])
+0560:         parts = sorted(d.glob(f"{base}_p*.mp4"))
+0561:         if parts and all(p.stat().st_size < PART_LIMIT for p in parts):
+0562:             mp4.unlink()
+0563:             return parts
+0564:         seg *= 0.7
+0565:     raise RuntimeError("could not split the video under the 2 GiB asset limit")
+0566: 
+0567: 
+0568: def slug(t):
+0569:     s = re.sub(r"[^a-z0-9]+", "-", t.lower().encode("ascii", "ignore").decode()).strip("-")[:50].strip("-")
+0570:     return s or "video"
+0571: 
+0572: 
+0573: def upload_group(rels, tag, files):
+0574:     parts = []
+0575:     for f in files:
+0576:         log(f"  uploading {f.name} ({f.stat().st_size / 1e6:.0f} MB) -> {tag}")
+0577:         rels.upload(tag, f)
+0578:         parts.append({"url": f"https://github.com/{REPO}/releases/download/{tag}/{f.name}",
+0579:                       "size": f.stat().st_size, "duration": round(probe(f)["duration"])})
+0580:     return parts
+0581: 
+0582: 
+0583: def process(c, rels):
+0584:     d = WORK / c["id"]
+0585:     shutil.rmtree(d, ignore_errors=True)
+0586:     d.mkdir(parents=True)
+0587:     try:
+0588:         src, info = download(c, d)
+0589:         up = str(info.get("upload_date") or "")
+0590:         date = c.get("date") or (f"{up[:4]}-{up[4:6]}-{up[6:]}" if re.fullmatch(r"\d{8}", up) else None) \
+0591:             or dt.date.today().isoformat()
+0592:         title = (c.get("title") or info.get("title") or c["id"]).strip()
+0593:         full = d / "full.mp4"
+0594:         convert(src, full)
+0595:         src.unlink()
+0596:         meta = probe(full)
+0597:         base = f"{date}_{c['id']}_{slug(title)}"
+0598:         th = False
+0599:         try:
+0600:             th = thumb(full, meta["duration"], THUMBS / f"{c['id']}.jpg")
+0601:         except Exception as e:
+0602:             log(f"  thumbnail failed: {str(e)[:150]}")
+0603:         lows = []
+0604:         for h in RENDITIONS:
+0605:             if meta["height"] > h * 1.08:
+0606:                 out = d / f"{base}_{h}p.mp4"
+0607:                 log(f"  rendering {h}p")
+0608:                 transcode(full, out, h)
+0609:                 lows.append((h, out))
+0610:         groups = [(meta["height"], split(full, d, base))] + [(h, split(o, d, f"{base}_{h}p")) for h, o in lows]
+0611:         tag = rels.tag_for(date[:4], sum(len(f) for _, f in groups))
+0612:         res = []
+0613:         for h, files in groups:
+0614:             parts = upload_group(rels, tag, files)
+0615:             res.append({"height": h, "size": sum(p["size"] for p in parts), "parts": parts})
+0616:         best = res[0]
+0617:         return {"id": c["id"], "title": title, "date": date, "source": c["source"],
+0618:                 "duration": round(meta["duration"]), "height": meta["height"],
+0619:                 "size": best["size"], "parts": best["parts"], "variants": res[1:],
+0620:                 "thumb": 1 if th else 0, "qcheck": now_iso()}
+0621:     finally:
+0622:         shutil.rmtree(d, ignore_errors=True)
+0623: 
+0624: 
+0625: # ------------------------------------------------------------------ maintenance jobs
+0626: def backfill_thumbs(m, cap=80):
+0627:     n = 0
+0628:     for v in m["videos"]:
+0629:         if out_of_time() or n >= cap:
+0630:             break
+0631:         f = THUMBS / f"{v['id']}.jpg"
+0632:         if (v.get("thumb") and f.exists()) or v.get("thumbtried", 0) >= 3:
+0633:             continue
+0634:         n += 1
+0635:         try:
+0636:             ok = thumb(v["parts"][0]["url"], v["parts"][0].get("duration") or 0, f)
+0637:         except Exception as e:
+0638:             log(f"  thumb failed {v['id']}: {str(e)[:120]}")
+0639:             ok = False
+0640:         v["thumb"] = 1 if ok else 0
+0641:         if not ok:
+0642:             v["thumbtried"] = v.get("thumbtried", 0) + 1
+0643:     return n
+0644: 
+0645: 
+0646: def needs_var(v):
+0647:     have = {x["height"] for x in v.get("variants", [])}
+0648:     return bool(RENDITIONS) and v.get("vtried", 0) < 3 and len(v["parts"]) == 1 and \
+0649:         any((v.get("height") or 0) > h * 1.08 and h not in have for h in RENDITIONS)
+0650: 
+0651: 
+0652: def add_variants(v, rels):
+0653:     have = {x["height"] for x in v.get("variants", [])}
+0654:     need = [h for h in RENDITIONS if (v.get("height") or 0) > h * 1.08 and h not in have]
+0655:     d = WORK / ("v" + v["id"])
+0656:     shutil.rmtree(d, ignore_errors=True)
+0657:     d.mkdir(parents=True)
+0658:     try:
+0659:         url = v["parts"][0]["url"]
+0660:         best = d / "best.mp4"
+0661:         log(f"  fetching original to build {need}")
+0662:         direct(url, v["source"], best)
+0663:         stem = Path(urlparse(url).path).stem
+0664:         outs = []
+0665:         for h in need:
+0666:             o = d / f"{stem}_{h}p.mp4"
+0667:             log(f"  rendering {h}p")
+0668:             transcode(best, o, h)
+0669:             outs.append((h, o))
+0670:         tag = rels.tag_for((v.get("date") or "undated")[:4], len(outs))
+0671:         vs = list(v.get("variants", []))
+0672:         for h, o in outs:
+0673:             parts = upload_group(rels, tag, [o])
+0674:             vs.append({"height": h, "size": parts[0]["size"], "parts": parts})
+0675:         vs.sort(key=lambda x: -x["height"])
+0676:         v["variants"] = vs
+0677:         return True
+0678:     finally:
+0679:         shutil.rmtree(d, ignore_errors=True)
+0680: 
+0681: 
+0682: def due(v):
+0683:     q = v.get("qcheck")
+0684:     if not q:
+0685:         return True
+0686:     try:
+0687:         age = (dt.date.today() - dt.date.fromisoformat(v["date"])).days
+0688:     except Exception:
+0689:         age = 999
+0690:     gap = 18 if age < 14 else 70 if age < 90 else 160
+0691:     try:
+0692:         return (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(q)).total_seconds() / 3600 >= gap
+0693:     except ValueError:
+0694:         return True
+0695: 
+0696: 
+0697: # ------------------------------------------------------------------ main flow
+0698: def gather(item):
+0699:     url, list_title = item
+0700:     info = page_info(url)
+0701:     if not info:
+0702:         return ("retry", vid(url))
+0703:     title = (list_title or info["title"] or "").strip()
+0704:     if info["title"] and len(info["title"]) > len(title):
+0705:         title = info["title"]
+0706:     if KEYWORDS and not any(k in (list_title or "").casefold() or k in (info["title"] or "").casefold()
+0707:                             for k in KEYWORDS):
+0708:         return ("skip", vid(url), url)
+0709:     if SINCE and info["date"] and info["date"] < SINCE:
+0710:         return ("skip", vid(url), url)
+0711:     return ("ok", {"id": vid(url), "title": title, "source": url, "date": info["date"], "media": info["media"]})
+0712: 
+0713: 
+0714: def gather_any(it):
+0715:     return gather((it[1], it[2])) if it[0] == "f" else gather_yt((it[1], it[2]))
+0716: 
+0717: 
+0718: def doctor():
+0719:     log(f"Febspot channel: {CHANNEL or '(none)'}")
+0720:     log(f"series.txt: {len(CFG['series'])} series, {len(CFG['channels'])} YouTube link(s)")
+0721:     for s in CFG["series"]:
+0722:         log(f"  {s['id']} {s['name']}: {s['keywords']}")
+0723:     log(f"MAX_HEIGHT={MAX_H} RENDITIONS={RENDITIONS} cookies={'yes' if os.environ.get('YT_COOKIES') else 'no'}")
+0724:     for ch in CFG["channels"]:
+0725:         lst = yt_list(ch)
+0726:         log(f"YouTube {ch}: {len(lst)} videos; matching your series: {sum(1 for _, t in lst if series_of(t))}")
+0727:         for u, t in lst[:5]:
+0728:             log(f"   {t[:70]} -> {series_of(t)}")
+0729:     if not CHANNEL:
+0730:         return
+0731:     try:
+0732:         r = requests.get(CHANNEL, headers=HEADERS, timeout=30)
+0733:         log(f"Channel page: HTTP {r.status_code}, {len(r.text)} bytes")
+0734:     except Exception as e:
+0735:         log(f"Channel page failed: {e}")
+0736:         return
+0737:     links = crawl()
+0738:     log(f"Video links found: {len(links)}")
+0739:     for u, t in list(links.items())[:10]:
+0740:         log(f"  {u} | {t[:60]}")
+0741:     if not links:
+0742:         soup = BeautifulSoup(r.text, "html.parser")
+0743:         log("No links matched VIDEO_URL_REGEX. Links actually on the page:")
+0744:         for a in soup.find_all("a", href=True)[:40]:
+0745:             log(f"  {urljoin(CHANNEL, a['href'])}")
+0746:         return
+0747:     first = next(iter(links))
+0748:     info = page_info(first)
+0749:     if not info:
+0750:         log(f"Could not fetch {first}")
+0751:         return
+0752:     log(f"First video: {first}\n  title={info['title']!r} date={info['date']}")
+0753:     log(f"  media URLs: {info['media'][:5]}  best height offered: {best_height(first, info['media'])}p")
+0754: 
+0755: 
+0756: def main():
+0757:     ap = argparse.ArgumentParser()
+0758:     ap.add_argument("--doctor", action="store_true")
+0759:     args = ap.parse_args()
+0760:     WORK.mkdir(parents=True, exist_ok=True)
+0761:     if os.environ.get("YT_COOKIES"):
+0762:         COOKIES.write_text(os.environ["YT_COOKIES"])
+0763:     if not CHANNEL and not CFG["channels"]:
+0764:         sys.exit("Set CHANNEL_URL (Actions variable) and/or add YouTube links to series.txt")
+0765:     if args.doctor:
+0766:         return doctor()
+0767: 
+0768:     m = load()
+0769:     h = hashlib.sha1(SERIES_FILE.read_bytes()).hexdigest() if SERIES_FILE.exists() else ""
+0770:     if m.get("serieshash") != h:      # series.txt changed: re-evaluate YouTube videos that were skipped
+0771:         m["skipped"] = {k: v for k, v in m["skipped"].items() if not k.startswith("yt")}
+0772:         m["serieshash"] = h
+0773:     if RETRY_FAILED:
+0774:         m["failed"] = {}
+0775:     rels = Releases()
+0776:     assign(m)
+0777:     save(m)
+0778:     commit("Organize library into series")
+0779:     deploy_now(True)
+0780: 
+0781:     n = backfill_thumbs(m)
+0782:     if n:
+0783:         log(f"Built {n} thumbnail(s)")
+0784:         save(m)
+0785:         commit(f"Thumbnails ({n})")
+0786:         deploy_now(True)
+0787: 
+0788:     links = crawl() if CHANNEL else {}
+0789:     ytl, seen_y = [], set()
+0790:     for ch in CFG["channels"]:
+0791:         for u, t in yt_list(ch):
+0792:             if u not in seen_y:
+0793:                 seen_y.add(u)
+0794:                 ytl.append((u, t))
+0795:     log(f"Febspot lists {len(links)} video(s); YouTube lists {len(ytl)}")
+0796:     if not links and not ytl:
+0797:         log("No video links found.")
+0798:         if CHANNEL:
+0799:             doctor()
+0800:         sys.exit(1)
+0801: 
+0802:     done = {v["id"] for v in m["videos"]}
+0803: 
+0804:     def want(i):
+0805:         if i in done or i in m["skipped"]:
+0806:             return False
+0807:         f = m["failed"].get(i)
+0808:         return not (f and f["count"] >= MAX_TRIES)
+0809: 
+0810:     todo = []
+0811:     for url, t in links.items():
+0812:         if want(vid(url)):
+0813:             todo.append(("f", url, t))
+0814:     for url, t in ytl:
+0815:         i = yvid(url.split("v=")[1])
+0816:         if not want(i):
+0817:             continue
+0818:         if not series_of(t):            # keyword filter: only import videos that belong to one of your series
+0819:             m["skipped"][i] = url
+0820:             continue
+0821:         todo.append(("y", url, t))
+0822:     log(f"{len(todo)} video(s) to look at")
+0823:     with ThreadPoolExecutor(6) as ex:
+0824:         results = list(ex.map(gather_any, todo))
+0825:     cands = []
+0826:     for r in results:
+0827:         if r[0] == "skip":
+0828:             m["skipped"][r[1]] = r[2]
+0829:         elif r[0] == "ok":
+0830:             cands.append(r[1])
+0831: 
+0832:     keys = {(v.get("series"), v.get("ep")) for v in m["videos"] if v.get("ep") and v.get("series") != "other"}
+0833:     uniq = []
+0834:     for c in cands:                     # skip an episode that is already in the library (e.g. on both sites)
+0835:         s, e = series_of(c["title"]), ep_of(c["title"])
+0836:         if s and e and (s, e) in keys:
+0837:             log(f"  duplicate episode, skipping: {c['title'][:70]}")
+0838:             m["skipped"][c["id"]] = c["source"]
+0839:             continue
+0840:         if s and e:
+0841:             keys.add((s, e))
+0842:         uniq.append(c)
+0843:     cands = sorted(uniq, key=lambda c: c["date"] or "", reverse=True)
+0844:     log(f"{len(cands)} to download")
+0845: 
+0846:     processed, failed = 0, 0
+0847:     for idx, c in enumerate(cands, 1):
+0848:         if out_of_time():
+0849:             log("Time budget reached; the rest continues in the next run")
+0850:             break
+0851:         log(f"[{idx}/{len(cands)}] {c['date']} {c['title']}")
+0852:         try:
+0853:             v = process(c, rels)
+0854:             m["videos"].append(v)
+0855:             m["failed"].pop(c["id"], None)
+0856:             processed += 1
+0857:             assign(m)
+0858:             save(m)
+0859:             commit(f"Add {v['date']} {v['title'][:60]}")
+0860:             deploy_now()
+0861:         except Exception as e:
+0862:             failed += 1
+0863:             traceback.print_exc()
+0864:             f = m["failed"].setdefault(c["id"], {"count": 0})
+0865:             f.update(count=f["count"] + 1, error=str(e)[:300], title=c["title"], source=c["source"])
+0866:             save(m)
+0867: 
+0868:     # quality upgrades: re-check lower-quality videos and replace them once a better version exists
+0869:     ups = 0
+0870:     for v in sorted(m["videos"], key=lambda x: x.get("date") or "", reverse=True):
+0871:         if out_of_time() or ups >= 25:
+0872:             break
+0873:         if (v.get("height") or 0) >= MAX_H or not due(v):
+0874:             continue
+0875:         ups += 1
+0876:         media = [] if is_yt(v["source"]) else ((page_info(v["source"]) or {}).get("media", []))
+0877:         bh = best_height(v["source"], media)
+0878:         v["qcheck"] = now_iso()
+0879:         if bh > (v.get("height") or 0) + 40:
+0880:             log(f"Upgrade: {v['title'][:60]} {v.get('height')}p -> {bh}p")
+0881:             try:
+0882:                 new = process({"id": v["id"], "title": v["title"], "date": v["date"],
+0883:                                "source": v["source"], "media": media}, rels)
+0884:                 urls = lambda x: {p["url"] for p in x["parts"]} | \
+0885:                     {p["url"] for y in x.get("variants", []) for p in y["parts"]}
+0886:                 for u in urls(v) - urls(new):
+0887:                     tag, name = split_url(u)
+0888:                     if tag:
+0889:                         rels.delete(tag, name)
+0890:                 v.clear()
+0891:                 v.update(new)
+0892:                 processed += 1
+0893:                 assign(m)
+0894:                 save(m)
+0895:                 commit(f"Upgrade quality {v['date']} {v['title'][:50]}")
+0896:                 deploy_now()
+0897:             except Exception:
+0898:                 traceback.print_exc()
+0899:         save(m)
+0900: 
+0901:     # add lower-quality renditions to videos that don't have them yet (newest first)
+0902:     for v in sorted([x for x in m["videos"] if needs_var(x)], key=lambda x: x.get("date") or "", reverse=True):
+0903:         if out_of_time():
+0904:             break
+0905:         log(f"Renditions for {v['title'][:60]}")
+0906:         try:
+0907:             if add_variants(v, rels):
+0908:                 processed += 1
+0909:                 save(m)
+0910:                 commit(f"Add lower qualities {v['date']}")
+0911:                 deploy_now()
+0912:         except Exception as e:
+0913:             v["vtried"] = v.get("vtried", 0) + 1
+0914:             log(f"  failed: {str(e)[:200]}")
+0915:             save(m)
+0916: 
+0917:     have = {v["id"] for v in m["videos"]}
+0918:     remaining = sum(1 for c in cands if c["id"] not in have and m["failed"].get(c["id"], {}).get("count", 0) < MAX_TRIES)
+0919:     remaining += sum(1 for v in m["videos"] if needs_var(v))
+0920:     m["checked"] = now_iso()
+0921:     assign(m)
+0922:     save(m)
+0923:     commit("Daily check")
+0924:     deploy_now(True)
+0925:     log(f"Done: {processed} changes, {failed} failed, {remaining} remaining")
+0926:     out = os.environ.get("GITHUB_OUTPUT")
+0927:     if out:
+0928:         with open(out, "a") as f:
+0929:             f.write(f"remaining={remaining}\nprocessed={processed}\n")
+0930:     if failed and not processed:
+0931:         sys.exit(1)
+0932: 
+0933: 
+0934: if __name__ == "__main__":
+0935:     main()
+
+======================================================================
+FILE: engine/febspot_only.py
+======================================================================
+Lines: 21
+
+0001: #!/usr/bin/env python3
+0002: """Launcher: runs engine/sync.py with yt-dlp restricted to the generic/Febspot extractors.
+0003: YouTube and every other site are blocked. Set ALLOW_ANY_EXTRACTOR=1 to lift this."""
+0004: import os, runpy, sys
+0005: from pathlib import Path
+0006: import yt_dlp
+0007: 
+0008: if os.environ.get("ALLOW_ANY_EXTRACTOR") != "1":
+0009:     _orig = yt_dlp.YoutubeDL.__init__
+0010: 
+0011:     def _init(self, params=None, *a, **k):
+0012:         params = dict(params or {})
+0013:         params["allowed_extractors"] = [r"(?i)^(generic|febspot.*)$"]
+0014:         _orig(self, params, *a, **k)
+0015: 
+0016:     yt_dlp.YoutubeDL.__init__ = _init
+0017: 
+0018: target = Path(__file__).resolve().parent / "sync.py"
+0019: sys.argv[0] = str(target)
+0020: sys.path.insert(0, str(target.parent))
+0021: runpy.run_path(str(target), run_name="__main__")
+
+======================================================================
+FILE: .github/workflows/sync.yml
+======================================================================
+Lines: 147
+
+0001: name: Sync videos
+0002: 
+0003: on:
+0004:   schedule:
+0005:     - cron: "23 9 * * *"
+0006:   push:
+0007:     branches: [main]
+0008:     paths:
+0009:       - "channels.txt"
+0010:       - "engine/**"
+0011:       - ".github/workflows/sync.yml"
+0012:   workflow_dispatch:
+0013:     inputs:
+0014:       doctor:
+0015:         description: Only print diagnostics
+0016:         type: boolean
+0017:         default: false
+0018:       retry_failed:
+0019:         description: Retry failed videos
+0020:         type: boolean
+0021:         default: false
+0022: 
+0023: permissions:
+0024:   contents: write
+0025:   actions: write
+0026:   pages: write
+0027:   id-token: write
+0028: 
+0029: concurrency:
+0030:   group: bachelor-sync
+0031:   cancel-in-progress: false
+0032: 
+0033: jobs:
+0034:   sync:
+0035:     runs-on: ubuntu-latest
+0036:     timeout-minutes: 355
+0037: 
+0038:     env:
+0039:       GH_TOKEN: ${{ github.token }}
+0040:       CHANNEL_URL: ${{ vars.CHANNEL_URL || 'https://www.febspot.com/md-shaifuddin/' }}
+0041:       CHANNEL_URLS: ${{ vars.CHANNEL_URLS }}
+0042:       TITLE_KEYWORDS: ${{ vars.TITLE_KEYWORDS }}
+0043:       SINCE_DATE: ${{ vars.SINCE_DATE }}
+0044:       VIDEO_URL_REGEX: ${{ vars.VIDEO_URL_REGEX }}
+0045:       TIME_BUDGET_MIN: ${{ vars.TIME_BUDGET_MIN }}
+0046:       DURATION_TOLERANCE: ${{ vars.DURATION_TOLERANCE }}
+0047:       MAX_HEIGHT: ${{ vars.MAX_HEIGHT || '4320' }}
+0048:       RENDITIONS: ${{ vars.RENDITIONS || '0' }}
+0049:       RETRY_FAILED: ${{ inputs.retry_failed && '1' || '0' }}
+0050: 
+0051:     steps:
+0052:       - uses: actions/checkout@v4
+0053: 
+0054:       - name: Install FFmpeg
+0055:         run: |
+0056:           sudo apt-get update
+0057:           sudo apt-get install -y ffmpeg
+0058:           ffmpeg -version
+0059:           ffprobe -version
+0060: 
+0061:       - uses: actions/setup-python@v5
+0062:         with:
+0063:           python-version: "3.12"
+0064: 
+0065:       - name: Install tools
+0066:         run: |
+0067:           sudo apt-get update -qq
+0068:           sudo apt-get install -y -qq ffmpeg
+0069:           pip install -U yt-dlp requests beautifulsoup4
+0070: 
+0071:       - name: Git identity
+0072:         run: |
+0073:           git config user.name "bachelor[bot]"
+0074:           git config user.email "bachelor-bot@users.noreply.github.com"
+0075: 
+0076:       - name: Remove YouTube links
+0077:         run: |
+0078:           sed -i -E '/youtube\.com|youtu\.be/Id' series.txt channels.txt || true
+0079: 
+0080:       - name: Sync
+0081:         id: sync
+0082:         run: python engine/febspot_only.py ${{ inputs.doctor && '--doctor' || '' }}
+0083: 
+0084:       - name: Save updated library
+0085:         if: always()
+0086:         run: |
+0087:           git add data series.txt channels.txt || true
+0088:           git diff --cached --quiet || git commit -m "Update Bachelor video library"
+0089:           git push || true
+0090: 
+0091:   deploy:
+0092:     needs: sync
+0093:     if: always() && needs.sync.result != 'skipped'
+0094:     runs-on: ubuntu-latest
+0095: 
+0096:     permissions:
+0097:       contents: read
+0098:       pages: write
+0099:       id-token: write
+0100: 
+0101:     environment:
+0102:       name: github-pages
+0103:       url: ${{ steps.dep.outputs.page_url }}
+0104: 
+0105:     steps:
+0106:       - name: Checkout latest main
+0107:         uses: actions/checkout@v4
+0108:         with:
+0109:           ref: main
+0110: 
+0111:       - name: Build website
+0112:         run: |
+0113:           set -e
+0114:           mkdir -p _site/thumbs
+0115: 
+0116:           cp -r site/. _site/
+0117:           cp data/library.json _site/library.json
+0118: 
+0119:           if [ -d data/thumbs ]; then
+0120:             cp -r data/thumbs/. _site/thumbs/
+0121:           fi
+0122: 
+0123:           for f in quality_report.md quality_report.json; do
+0124:             if [ -f "data/$f" ]; then
+0125:               cp "data/$f" "_site/$f"
+0126:             fi
+0127:           done
+0128: 
+0129:           touch _site/.nojekyll
+0130: 
+0131:           echo "Website contents:"
+0132:           find _site -maxdepth 2 -type f | head -50
+0133: 
+0134:           test -f _site/index.html
+0135:           test -f _site/library.json
+0136: 
+0137:       - name: Configure Pages
+0138:         uses: actions/configure-pages@v5
+0139: 
+0140:       - name: Upload Pages artifact
+0141:         uses: actions/upload-pages-artifact@v3
+0142:         with:
+0143:           path: _site
+0144: 
+0145:       - name: Deploy website
+0146:         id: dep
+0147:         uses: actions/deploy-pages@v4
+
+======================================================================
+FILE: .github/workflows/pages.yml
+======================================================================
+Lines: 71
+
+0001: name: Deploy site
+0002: 
+0003: on:
+0004:   workflow_dispatch:
+0005:   push:
+0006:     branches: [main]
+0007:     paths:
+0008:       - "site/**"
+0009:       - "data/library.json"
+0010:       - "data/thumbs/**"
+0011:       - "data/quality_report.*"
+0012:       - ".github/workflows/pages.yml"
+0013: 
+0014: permissions:
+0015:   contents: read
+0016:   pages: write
+0017:   id-token: write
+0018: 
+0019: concurrency:
+0020:   group: pages
+0021:   cancel-in-progress: false
+0022: 
+0023: jobs:
+0024:   deploy:
+0025:     runs-on: ubuntu-latest
+0026: 
+0027:     environment:
+0028:       name: github-pages
+0029:       url: ${{ steps.dep.outputs.page_url }}
+0030: 
+0031:     steps:
+0032:       - name: Checkout repository
+0033:         uses: actions/checkout@v4
+0034: 
+0035:       - name: Build website
+0036:         run: |
+0037:           set -e
+0038:           mkdir -p _site/thumbs
+0039: 
+0040:           cp -r site/. _site/
+0041:           cp data/library.json _site/library.json
+0042: 
+0043:           if [ -d data/thumbs ]; then
+0044:             cp -r data/thumbs/. _site/thumbs/
+0045:           fi
+0046: 
+0047:           for f in quality_report.md quality_report.json; do
+0048:             if [ -f "data/$f" ]; then
+0049:               cp "data/$f" "_site/$f"
+0050:             fi
+0051:           done
+0052: 
+0053:           touch _site/.nojekyll
+0054: 
+0055:           test -f _site/index.html
+0056:           test -f _site/library.json
+0057: 
+0058:           echo "Pages files ready:"
+0059:           find _site -maxdepth 2 -type f | head -50
+0060: 
+0061:       - name: Configure Pages
+0062:         uses: actions/configure-pages@v5
+0063: 
+0064:       - name: Upload Pages artifact
+0065:         uses: actions/upload-pages-artifact@v3
+0066:         with:
+0067:           path: _site
+0068: 
+0069:       - name: Deploy website
+0070:         id: dep
+0071:         uses: actions/deploy-pages@v4
+
+END OF REPORT

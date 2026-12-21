@@ -1,8 +1,7 @@
 name: Sync videos
-
 on:
   schedule:
-    - cron: "23 9 * * *"
+    - cron: "23 */6 * * *"
   push:
     branches: [main]
     paths:
@@ -12,11 +11,11 @@ on:
   workflow_dispatch:
     inputs:
       doctor:
-        description: Only print diagnostics
+        description: Only print diagnostics (no downloads)
         type: boolean
         default: false
       retry_failed:
-        description: Retry failed videos
+        description: Retry videos that failed 3 times
         type: boolean
         default: false
 
@@ -34,111 +33,85 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 355
-
     env:
       GH_TOKEN: ${{ github.token }}
-      CHANNEL_URL: ${{ vars.CHANNEL_URL || 'https://www.febspot.com/md-shaifuddin/' }}
       CHANNEL_URLS: ${{ vars.CHANNEL_URLS }}
+      CHANNEL_URL: ${{ vars.CHANNEL_URL }}
       TITLE_KEYWORDS: ${{ vars.TITLE_KEYWORDS }}
       SINCE_DATE: ${{ vars.SINCE_DATE }}
-      VIDEO_URL_REGEX: ${{ vars.VIDEO_URL_REGEX }}
       TIME_BUDGET_MIN: ${{ vars.TIME_BUDGET_MIN }}
       DURATION_TOLERANCE: ${{ vars.DURATION_TOLERANCE }}
-      MAX_HEIGHT: ${{ vars.MAX_HEIGHT || '4320' }}
-      RENDITIONS: ${{ vars.RENDITIONS || '0' }}
+      MAX_HEIGHT: ${{ vars.MAX_HEIGHT || '1080' }}
+      RENDITIONS: ${{ vars.RENDITIONS || '720,480' }}
       RETRY_FAILED: ${{ inputs.retry_failed && '1' || '0' }}
       FEBSPOT_ONLY: "1"
-
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install FFmpeg
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          ffmpeg -version
-          ffprobe -version
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install tools
+      - name: Tools
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-          pip install -U yt-dlp requests beautifulsoup4
-
+          if ! command -v ffmpeg >/dev/null || ! ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          pip install -q -U yt-dlp requests beautifulsoup4 pyyaml
+      - name: Keep the schedule enabled
+        continue-on-error: true
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/sync.yml/enable"
       - name: Git identity
         run: |
           git config user.name "bachelor[bot]"
           git config user.email "bachelor-bot@users.noreply.github.com"
-
+      - name: Self-test
+        continue-on-error: true
+        run: python engine/selftest.py
       - name: Sync
         id: sync
+        continue-on-error: true
         run: python engine/febspot_only.py ${{ inputs.doctor && '--doctor' || '' }}
-
       - name: Save updated library
         if: always()
         run: |
           git add data series.txt channels.txt || true
-          git diff --cached --quiet || git commit -m "Update Bachelor video library"
-          git push
+          git diff --cached --quiet || git commit -q -m "Update Bachelor video library"
+          git pull -q --rebase origin main || true
+          git push -q origin HEAD:main || true
+      - name: Continue backfill in a new run
+        if: ${{ steps.sync.outcome == 'success' && steps.sync.outputs.remaining != '' && steps.sync.outputs.remaining != '0' && steps.sync.outputs.processed != '0' }}
+        run: gh workflow run sync.yml
 
   deploy:
     needs: sync
-    if: needs.sync.result == 'success'
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       contents: read
       pages: write
       id-token: write
-
     environment:
       name: github-pages
       url: ${{ steps.dep.outputs.page_url }}
-
     steps:
-      - name: Checkout latest main
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: main
-
       - name: Build website
         run: |
           set -e
           mkdir -p _site/thumbs
-
           cp -r site/. _site/
           cp data/library.json _site/library.json
-
-          if [ -d data/thumbs ]; then
-            cp -r data/thumbs/. _site/thumbs/
-          fi
-
-          for f in quality_report.md quality_report.json; do
-            if [ -f "data/$f" ]; then
-              cp "data/$f" "_site/$f"
-            fi
-          done
-
+          [ -d data/thumbs ] && cp -r data/thumbs/. _site/thumbs/ || true
           touch _site/.nojekyll
-
-          echo "Website contents:"
-          find _site -maxdepth 2 -type f | head -50
-
           test -f _site/index.html
           test -f _site/library.json
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-
-      - name: Deploy website
-        id: dep
+      - id: dep
         uses: actions/deploy-pages@v4

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""FebVault v2: mirror Febspot + YouTube into GitHub release assets, build thumbnails,
-lower-quality renditions, series folders, and publish data/library.json."""
+"""Bachelor sync: mirror Febspot channels into GitHub release assets, keep the best copy of every
+episode, build thumbnails + lower-quality renditions and publish data/library.json."""
 import argparse, datetime as dt, hashlib, html as htmlmod, json, os, re, shutil, subprocess, sys, time, traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -14,31 +14,30 @@ ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "data" / "library.json"
 THUMBS = ROOT / "data" / "thumbs"
 SERIES_FILE = ROOT / "series.txt"
-WORK = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "febvault"
-COOKIES = WORK / "yt_cookies.txt"
+CHANNELS_FILE = ROOT / "channels.txt"
+WORK = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "bachelor"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 HEADERS = {"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9"}
 
-CHANNEL = os.environ.get("CHANNEL_URL", "").strip()
-KEYWORDS = [k.strip().casefold() for k in os.environ.get("TITLE_KEYWORDS", "").split(",") if k.strip()]
+KEYWORDS = [k.strip().casefold() for k in (os.environ.get("TITLE_KEYWORDS") or "bachelor point").split(",") if k.strip()]
+IMPORT_ALL = os.environ.get("IMPORT_ALL") == "1"
 SINCE = os.environ.get("SINCE_DATE", "").strip()
 VIDEO_RE = re.compile(os.environ.get("VIDEO_URL_REGEX") or
                       r"febspot\.com/(?:video|videos|watch|v)/[^/?#\s\"'<>]+", re.I)
 BUDGET = float(os.environ.get("TIME_BUDGET_MIN") or 290) * 60
-REPO = os.environ.get("GITHUB_REPOSITORY", "")
+REPO = os.environ.get("GITHUB_REPOSITORY", "rohro1/Bachelor")
 RETRY_FAILED = os.environ.get("RETRY_FAILED") == "1"
-MAX_H = int(os.environ.get("MAX_HEIGHT") or 1080)           # highest resolution to keep
+MAX_H = int(os.environ.get("MAX_HEIGHT") or 1080)
 RENDITIONS = sorted({int(x) for x in re.findall(r"\d+", os.environ.get("RENDITIONS") or "720,480")
-                     if int(x) > 0}, reverse=True)           # extra lower qualities (0 = none)
+                     if int(x) > 0}, reverse=True)
+TOL = float(os.environ.get("DURATION_TOLERANCE") or 0.04)
 PART_LIMIT = 1_900_000_000
 MAX_ASSETS = 900
 MAX_TRIES = 3
 T0 = time.monotonic()
 NEXT_WORDS = {"next", "next »", "next ›", "»", "›", ">", "more", "load more", "show more"}
 _last_deploy = [None]
-
-
 ACTIVITY = []
 
 
@@ -63,21 +62,15 @@ def out_of_time():
     return time.monotonic() - T0 > BUDGET
 
 
-def is_yt(u):
-    return "youtube.com" in u or "youtu.be" in u
-
-
 def yopts(headers=None, **kw):
     o = {"quiet": True, "no_warnings": True}
     if headers:
         o["http_headers"] = headers
-    if COOKIES.exists():
-        o["cookiefile"] = str(COOKIES)
     o.update(kw)
     return o
 
 
-# ------------------------------------------------------------------ series.txt
+# ------------------------------------------------------------------ series.txt / channels.txt
 def ntitle(t):
     return re.sub(r"[\s_|·•:;,\-–—]+", " ", (t or "").casefold()).strip()
 
@@ -108,11 +101,39 @@ def load_cfg():
 
 CFG = load_cfg()
 
-# Production policy: this launcher imports Febspot only.
-FEBSPOT_ONLY = os.environ.get("FEBSPOT_ONLY", "1") == "1"
-if FEBSPOT_ONLY:
-    CFG["channels"] = []
 
+def norm_channel(u):
+    u = (u or "").split("#")[0].strip()
+    if not u or re.search(r"youtube\.com|youtu\.be", u, re.I):
+        return ""
+    return u if re.match(r"https?://", u, re.I) else "https://" + u.lstrip("/")
+
+
+def merge_channels(*lists):
+    out, seen = [], set()
+    for lst in lists:
+        for r in lst:
+            u = norm_channel(r)
+            k = u.rstrip("/").lower()
+            if u and k not in seen:
+                seen.add(k)
+                out.append(u)
+    return out
+
+
+def load_channels():
+    raw = []
+    if CHANNELS_FILE.exists():
+        raw += CHANNELS_FILE.read_text(encoding="utf-8-sig").splitlines()
+    for var in ("CHANNEL_URLS", "CHANNEL_URL"):
+        raw += re.split(r"[\s,]+", os.environ.get(var) or "")
+    return merge_channels(raw)
+
+
+def account_of(url):
+    p = urlparse(url)
+    seg = p.path.strip("/").split("/")[0]
+    return seg or p.netloc
 
 
 def series_of(title):
@@ -129,6 +150,15 @@ def ep_of(title):
     return int(mm[1]) if mm else None
 
 
+def episode_key(title):
+    e = ep_of(title)
+    if not e:
+        return None
+    show = ntitle((title or "").split("|")[0])
+    mm = re.search(r"(?<![a-z])season ?0*(\d+)", ntitle(title))
+    return f"{show}|s{int(mm[1]) if mm else 0}|e{e}"
+
+
 def assign(m):
     for v in m["videos"]:
         v["series"] = series_of(v["title"]) or "other"
@@ -139,6 +169,98 @@ def assign(m):
             v.pop("ep", None)
     m["series"] = [{"id": s["id"], "name": s["name"]} for s in CFG["series"]]
     m["hide"] = CFG["hide"]
+
+
+# ------------------------------------------------------------------ best-copy selection
+def q_of(v):
+    d = v.get("duration") or 0
+    return {"height": v.get("height") or 0, "duration": d,
+            "bitrate": ((v.get("size") or 0) * 8 / d) if d else 0}
+
+
+def similar(a, b):
+    da, db = (a or {}).get("duration") or 0, (b or {}).get("duration") or 0
+    if da <= 0 or db <= 0:
+        return True
+    return 0.5 <= da / db <= 2.0
+
+
+def better(new, old):
+    nh, nd, nb = new.get("height") or 0, new.get("duration") or 0, new.get("bitrate") or 0
+    oh, od, ob = old.get("height") or 0, old.get("duration") or 0, old.get("bitrate") or 0
+    if nh <= 0 or nd <= 0:
+        return False
+    if oh <= 0 or od <= 0:
+        return True
+    longest = max(nd, od)
+    if nd < longest * (1 - TOL):
+        return False
+    if od < longest * (1 - TOL):
+        return True
+    if nh >= oh * 1.08:
+        return True
+    if nh * 1.08 <= oh:
+        return False
+    return nb > ob * 1.15
+
+
+def select(m, cands):
+    dups = m.setdefault("duplicates", {})
+    have = {}
+    for v in m["videos"]:
+        k = episode_key(v.get("title"))
+        if k:
+            have.setdefault(k, []).append(v)
+    keep, by_key = [], {}
+    for c in cands:
+        k = episode_key(c.get("title"))
+        if not k:
+            keep.append(c)
+        else:
+            by_key.setdefault(k, []).append(c)
+    for k, cs in by_key.items():
+        clusters = []
+        for c in cs:
+            for cl in clusters:
+                if similar(c.get("q"), cl[0].get("q")):
+                    cl.append(c)
+                    break
+            else:
+                clusters.append([c])
+        for cl in clusters:
+            ex = [v for v in have.get(k, []) if similar(cl[0].get("q"), q_of(v))]
+            best = None
+            for c in cl:
+                if best is None or better(c.get("q") or {}, best.get("q") or {}):
+                    best = c
+            win = best
+            if ex:
+                cur = ex[0]
+                for v in ex[1:]:
+                    if better(q_of(v), q_of(cur)):
+                        cur = v
+                if not better(best.get("q") or {}, q_of(cur)):
+                    win = None
+            others = [c for c in cl if c is not win]
+            for c in others:
+                dups[c["id"]] = c["source"]
+            if win:
+                if ex:
+                    win["replaces"] = [v["id"] for v in ex]
+                if others:
+                    win["alternates"] = others
+                keep.append(win)
+    return keep
+
+
+def supersede(m, old_id, new):
+    old = next((v for v in m["videos"] if v["id"] == old_id), None)
+    if not old:
+        return
+    m["videos"] = [v for v in m["videos"] if v["id"] != old_id]
+    m.setdefault("superseded", {})[old_id] = {
+        "replaced_by": new["id"], "title": old.get("title"), "source": old.get("source"),
+        "parts": old.get("parts", []), "variants": old.get("variants", []), "at": now_iso()}
 
 
 # ------------------------------------------------------------------ web helpers
@@ -166,13 +288,9 @@ def vid(u):
     return hashlib.sha1(norm(u).encode()).hexdigest()[:12]
 
 
-def yvid(video_id):
-    return "yt" + hashlib.sha1(("youtube:" + video_id).encode()).hexdigest()[:10]
-
-
-def crawl():
-    found, seen, todo = {}, set(), [CHANNEL]
-    base = urlparse(CHANNEL)
+def crawl(channel):
+    found, seen, todo = {}, set(), [channel]
+    base = urlparse(channel)
     pages = 0
 
     def scan(u, html):
@@ -215,14 +333,14 @@ def crawl():
         todo.extend(nxt)
     if pages == 1:
         for n in range(2, 300):
-            u = CHANNEL + ("&" if "?" in CHANNEL else "?") + f"page={n}"
+            u = channel + ("&" if "?" in channel else "?") + f"page={n}"
             html = get(u)
             if not html:
                 break
             new, _ = scan(u, html)
             if new == 0:
                 break
-    return {u: t for u, t in found.items()}
+    return dict(found)
 
 
 DATE_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
@@ -290,61 +408,58 @@ def page_info(url):
     return {"title": title, "date": parse_date(raw), "media": media_urls(html, url), "html": html}
 
 
-# ------------------------------------------------------------------ YouTube
-def yt_list(url):
-    u = url.strip()
-    if re.search(r"youtube\.com/(@[^/?#]+|channel/[^/?#]+|c/[^/?#]+|user/[^/?#]+)/?$", u):
-        u = u.rstrip("/") + "/videos"
-    out = []
-
-    def walk(es):
-        for e in es or []:
-            if not e:
+def probe_quality(src, media):
+    """Best quality (<= MAX_H) the source offers right now: height, duration, bitrate."""
+    for s in [src] + list(media or [])[:2]:
+        try:
+            with yt_dlp.YoutubeDL(yopts(headers={**HEADERS, "Referer": src}, noplaylist=True)) as y:
+                inf = y.extract_info(s, download=False)
+            fs = [f for f in (inf.get("formats") or []) if f.get("vcodec") != "none"
+                  and 0 < (f.get("height") or 0) <= MAX_H]
+            if not fs and 0 < (inf.get("height") or 0) <= MAX_H:
+                fs = [inf]
+            if not fs:
                 continue
-            if e.get("_type") == "playlist" and e.get("entries") is not None:
-                walk(e["entries"])
-            elif e.get("id"):
-                out.append((f"https://www.youtube.com/watch?v={e['id']}", (e.get("title") or "").strip()))
-
-    try:
-        with yt_dlp.YoutubeDL(yopts(extract_flat="in_playlist", skip_download=True)) as y:
-            info = y.extract_info(u, download=False)
-        walk(info.get("entries"))
-    except Exception as ex:
-        log(f"  YouTube list failed for {u}: {str(ex)[:250]}")
-    return out
+            h = max(f.get("height") or 0 for f in fs)
+            br = max((f.get("tbr") or 0) * 1000 for f in fs if (f.get("height") or 0) == h)
+            return {"height": h, "duration": float(inf.get("duration") or 0), "bitrate": br}
+        except Exception:
+            continue
+    return {"height": 0, "duration": 0, "bitrate": 0}
 
 
-def gather_yt(item):
-    url, flat_title = item
-    try:
-        with yt_dlp.YoutubeDL(yopts(noplaylist=True)) as y:
-            info = y.extract_info(url, download=False)
-    except Exception as e:
-        log(f"  YouTube info failed {url}: {str(e)[:160]}")
-        return ("retry", yvid(url.split("v=")[1]))
-    up = str(info.get("upload_date") or "")
-    date = f"{up[:4]}-{up[4:6]}-{up[6:]}" if re.fullmatch(r"\d{8}", up) else None
-    return ("ok", {"id": yvid(url.split("v=")[1]), "title": (info.get("title") or flat_title).strip(),
-                   "source": url, "date": date, "media": []})
+def best_height(src, media):
+    return probe_quality(src, media)["height"]
 
 
 # ------------------------------------------------------------------ manifest + git
 def load():
+    m = {}
     if MANIFEST.exists():
         try:
-            return json.loads(MANIFEST.read_text())
+            m = json.loads(MANIFEST.read_text(encoding="utf-8"))
         except ValueError:
-            pass
-    return {"version": 2, "videos": [], "skipped": {}, "failed": {}}
+            shutil.copy(MANIFEST, MANIFEST.with_name("library.broken.json"))
+            log("library.json is unreadable; copy saved as library.broken.json. Nothing was changed.")
+            return None
+    m.setdefault("videos", [])
+    for k in ("skipped", "failed", "duplicates", "superseded"):
+        m.setdefault(k, {})
+        for key in [x for x in m[k] if str(x).startswith("yt")]:   # old YouTube leftovers
+            del m[k][key]
+    m["version"] = 2
+    return m
 
 
-def save(m):
+def save(m, channels=None):
     m["videos"].sort(key=lambda v: (v.get("date") or "", v["id"]), reverse=True)
-    m["channel"], m["updated"] = CHANNEL, now_iso()
+    if channels:
+        m["channels"] = channels
+    m.pop("channel", None)
+    m["updated"] = now_iso()
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     tmp = MANIFEST.with_suffix(".tmp")
-    tmp.write_text(json.dumps(m, indent=1, ensure_ascii=False))
+    tmp.write_text(json.dumps(m, indent=1, ensure_ascii=False), encoding="utf-8")
     tmp.replace(MANIFEST)
 
 
@@ -353,20 +468,19 @@ def commit(msg):
         (ROOT / "data" / "activity.log").write_text("\n".join(ACTIVITY) + "\n", encoding="utf-8")
     except Exception:
         pass
-    subprocess.run(["git", "-C", str(ROOT), "add", "data"], check=True)
+    subprocess.run(["git", "-C", str(ROOT), "add", "data"])
     if subprocess.run(["git", "-C", str(ROOT), "diff", "--cached", "--quiet"]).returncode == 0:
         return
-    subprocess.run(["git", "-C", str(ROOT), "commit", "-q", "-m", msg], check=True)
+    subprocess.run(["git", "-C", str(ROOT), "commit", "-q", "-m", msg])
     for _ in range(3):
         if subprocess.run(["git", "-C", str(ROOT), "push", "-q", "origin", "HEAD:main"]).returncode == 0:
             return
-        subprocess.run(["git", "-C", str(ROOT), "pull", "-q", "--rebase", "origin", "main"])
-    log("WARNING: could not push the library file; it will be retried next commit")
+        subprocess.run(["git", "-C", str(ROOT), "pull", "-q", "--rebase", "--autostash", "origin", "main"])
+    log("WARNING: could not push the library file; it will be retried on the next commit")
 
 
 def deploy_now(force=False):
-    """Ask the Pages workflow to publish the latest data (throttled to once per 30 min)."""
-    if not REPO:
+    if not os.environ.get("GITHUB_REPOSITORY"):
         return
     if not force and _last_deploy[0] and time.monotonic() - _last_deploy[0] < 1800:
         return
@@ -380,6 +494,15 @@ def split_url(u):
     return (mm[1], unquote(mm[2])) if mm else (None, None)
 
 
+def own(u):
+    return f"github.com/{REPO}/releases/download/".lower() in u.lower()
+
+
+def urls(x):
+    return {p["url"] for p in x.get("parts", [])} | \
+        {p["url"] for y in x.get("variants", []) for p in y["parts"]}
+
+
 class Releases:
     def __init__(self):
         self.c = {}
@@ -390,7 +513,7 @@ class Releases:
         exists = subprocess.run(["gh", "release", "view", tag, "-R", REPO], capture_output=True).returncode == 0
         if not exists:
             sh(["gh", "release", "create", tag, "-R", REPO, "--title", tag,
-                "--notes", "FebVault video storage", "--latest=false"])
+                "--notes", "Bachelor video storage", "--latest=false"])
         rid = sh(["gh", "api", f"repos/{REPO}/releases/tags/{tag}", "--jq", ".id"]).strip()
         out = sh(["gh", "api", "--paginate", f"repos/{REPO}/releases/{rid}/assets?per_page=100",
                   "--jq", ".[] | [.name,.size,.state] | @tsv"])
@@ -435,6 +558,15 @@ class Releases:
         self.c.pop(tag, None)
 
 
+def drop_assets(old_urls, new_urls, rels):
+    for u in old_urls - new_urls:
+        if not own(u):          # files that live in the old storage repo are left alone
+            continue
+        tag, name = split_url(u)
+        if tag:
+            rels.delete(tag, name)
+
+
 # ------------------------------------------------------------------ download + convert
 def probe(path):
     j = json.loads(sh(["ffprobe", "-v", "error", "-print_format", "json", "-show_streams",
@@ -458,13 +590,15 @@ FMT = f"bv*[height<=?{MAX_H}]+ba/b[height<=?{MAX_H}]/bv*+ba/b"
 
 def download(c, d):
     last = None
-    yt = is_yt(c["source"])
-    for src in [c["source"]] + c["media"][:6]:
+    pairs = [(s, c["source"]) for s in [c["source"]] + list(c.get("media") or [])[:6]]
+    for a in c.get("alternates", []):
+        pairs += [(s, a["source"]) for s in [a["source"]] + list(a.get("media") or [])[:3]]
+    for src, ref in pairs:
         for p in d.glob("src.*"):
             p.unlink()
         try:
-            opts = yopts(headers=None if yt else {**HEADERS, "Referer": c["source"]},
-                         format=FMT, format_sort=["res", "vcodec:h264", "acodec:aac", "fps", "br"],
+            opts = yopts(headers={**HEADERS, "Referer": ref}, format=FMT,
+                         format_sort=["res", "vcodec:h264", "acodec:aac", "fps", "br"],
                          merge_output_format="mkv", outtmpl=str(d / "src.%(ext)s"), noplaylist=True,
                          retries=10, fragment_retries=10, concurrent_fragment_downloads=4)
             with yt_dlp.YoutubeDL(opts) as y:
@@ -479,30 +613,12 @@ def download(c, d):
             if re.search(r"\.(mp4|webm|mov|mkv)(\?|$)", src, re.I):
                 try:
                     dest = d / "src.mp4"
-                    direct(src, c["source"], dest)
+                    direct(src, ref, dest)
                     if dest.stat().st_size > 0:
                         return dest, {}
                 except Exception as e2:
                     last = e2
     raise RuntimeError(f"could not download any media source: {str(last)[:300]}")
-
-
-def best_height(src, media):
-    """Highest height (<= MAX_H) currently offered by the source, 0 if unknown."""
-    for s in [src] + list(media)[:3]:
-        try:
-            hdr = None if is_yt(s) else {**HEADERS, "Referer": src}
-            with yt_dlp.YoutubeDL(yopts(headers=hdr, noplaylist=True)) as y:
-                inf = y.extract_info(s, download=False)
-            hs = [f.get("height") or 0 for f in inf.get("formats", [])
-                  if f.get("vcodec") != "none" and (f.get("height") or 0) <= MAX_H]
-            if not hs and inf.get("height"):
-                hs = [inf["height"]]
-            if hs and max(hs) > 0:
-                return max(hs)
-        except Exception:
-            continue
-    return 0
 
 
 def convert(src, dst):
@@ -621,7 +737,7 @@ def process(c, rels):
             res.append({"height": h, "size": sum(p["size"] for p in parts), "parts": parts})
         best = res[0]
         return {"id": c["id"], "title": title, "date": date, "source": c["source"],
-                "duration": round(meta["duration"]), "height": meta["height"],
+                "account": c.get("account"), "duration": round(meta["duration"]), "height": meta["height"],
                 "size": best["size"], "parts": best["parts"], "variants": res[1:],
                 "thumb": 1 if th else 0, "qcheck": now_iso()}
     finally:
@@ -701,62 +817,43 @@ def due(v):
 
 
 # ------------------------------------------------------------------ main flow
+def wanted_title(title):
+    if IMPORT_ALL or series_of(title):
+        return True
+    t = (title or "").casefold()
+    return any(k in t for k in KEYWORDS)
+
+
 def gather(item):
-    url, list_title = item
+    url, list_title, acct = item
     info = page_info(url)
     if not info:
         return ("retry", vid(url))
     title = (list_title or info["title"] or "").strip()
     if info["title"] and len(info["title"]) > len(title):
         title = info["title"]
-    if KEYWORDS and not any(k in (list_title or "").casefold() or k in (info["title"] or "").casefold()
-                            for k in KEYWORDS):
+    if not wanted_title(title) or (SINCE and info["date"] and info["date"] < SINCE):
         return ("skip", vid(url), url)
-    if SINCE and info["date"] and info["date"] < SINCE:
-        return ("skip", vid(url), url)
-    return ("ok", {"id": vid(url), "title": title, "source": url, "date": info["date"], "media": info["media"]})
+    return ("ok", {"id": vid(url), "title": title, "source": url, "date": info["date"],
+                   "media": info["media"], "account": acct, "q": probe_quality(url, info["media"])})
 
 
-def gather_any(it):
-    return gather((it[1], it[2])) if it[0] == "f" else gather_yt((it[1], it[2]))
-
-
-def doctor():
-    log(f"Febspot channel: {CHANNEL or '(none)'}")
-    log(f"series.txt: {len(CFG['series'])} series, {len(CFG['channels'])} YouTube link(s)")
-    for s in CFG["series"]:
-        log(f"  {s['id']} {s['name']}: {s['keywords']}")
-    log(f"MAX_HEIGHT={MAX_H} RENDITIONS={RENDITIONS} cookies={'yes' if os.environ.get('YT_COOKIES') else 'no'}")
-    for ch in CFG["channels"]:
-        lst = yt_list(ch)
-        log(f"YouTube {ch}: {len(lst)} videos; matching your series: {sum(1 for _, t in lst if series_of(t))}")
-        for u, t in lst[:5]:
-            log(f"   {t[:70]} -> {series_of(t)}")
-    if not CHANNEL:
-        return
-    try:
-        r = requests.get(CHANNEL, headers=HEADERS, timeout=30)
-        log(f"Channel page: HTTP {r.status_code}, {len(r.text)} bytes")
-    except Exception as e:
-        log(f"Channel page failed: {e}")
-        return
-    links = crawl()
-    log(f"Video links found: {len(links)}")
-    for u, t in list(links.items())[:10]:
-        log(f"  {u} | {t[:60]}")
-    if not links:
-        soup = BeautifulSoup(r.text, "html.parser")
-        log("No links matched VIDEO_URL_REGEX. Links actually on the page:")
-        for a in soup.find_all("a", href=True)[:40]:
-            log(f"  {urljoin(CHANNEL, a['href'])}")
-        return
-    first = next(iter(links))
-    info = page_info(first)
-    if not info:
-        log(f"Could not fetch {first}")
-        return
-    log(f"First video: {first}\n  title={info['title']!r} date={info['date']}")
-    log(f"  media URLs: {info['media'][:5]}  best height offered: {best_height(first, info['media'])}p")
+def doctor(channels):
+    log(f"Channels ({len(channels)}): MAX_HEIGHT={MAX_H} RENDITIONS={RENDITIONS} keywords={KEYWORDS}")
+    for ch in channels:
+        try:
+            links = crawl(ch)
+        except Exception as e:
+            log(f"  {ch}: failed {e}")
+            continue
+        log(f"  {account_of(ch)}: {len(links)} video link(s)")
+        for u, t in list(links.items())[:3]:
+            log(f"     {t[:60]} | key={episode_key(t)}")
+        if links:
+            first = next(iter(links))
+            info = page_info(first)
+            if info:
+                log(f"     probe {first}: {probe_quality(first, info['media'])}")
 
 
 def main():
@@ -764,89 +861,69 @@ def main():
     ap.add_argument("--doctor", action="store_true")
     args = ap.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
-    if os.environ.get("YT_COOKIES"):
-        COOKIES.write_text(os.environ["YT_COOKIES"])
-    if not CHANNEL and not CFG["channels"]:
-        sys.exit("Set CHANNEL_URL (Actions variable) and/or add YouTube links to series.txt")
+    channels = merge_channels(load_channels(), CFG["channels"])
+    if not channels:
+        log("No Febspot channels configured. Add URLs to channels.txt.")
+        return
     if args.doctor:
-        return doctor()
+        return doctor(channels)
 
     m = load()
+    if m is None:
+        return
     h = hashlib.sha1(SERIES_FILE.read_bytes()).hexdigest() if SERIES_FILE.exists() else ""
-    if m.get("serieshash") != h:      # series.txt changed: re-evaluate YouTube videos that were skipped
-        m["skipped"] = {k: v for k, v in m["skipped"].items() if not k.startswith("yt")}
+    if m.get("serieshash") != h:
+        m["skipped"] = {}
         m["serieshash"] = h
     if RETRY_FAILED:
         m["failed"] = {}
     rels = Releases()
     assign(m)
-    save(m)
+    save(m, channels)
     commit("Organize library into series")
     deploy_now(True)
 
     n = backfill_thumbs(m)
     if n:
         log(f"Built {n} thumbnail(s)")
-        save(m)
+        save(m, channels)
         commit(f"Thumbnails ({n})")
         deploy_now(True)
 
-    links = crawl() if CHANNEL else {}
-    ytl, seen_y = [], set()
-    for ch in CFG["channels"]:
-        for u, t in yt_list(ch):
-            if u not in seen_y:
-                seen_y.add(u)
-                ytl.append((u, t))
-    log(f"Febspot lists {len(links)} video(s); YouTube lists {len(ytl)}")
-    if not links and not ytl:
-        log("No video links found.")
-        if CHANNEL:
-            doctor()
-        sys.exit(1)
+    links = {}
+    for ch in channels:                      # channel order = tie-break order
+        try:
+            found = crawl(ch)
+        except Exception as e:
+            log(f"{ch}: crawl failed: {str(e)[:150]}")
+            continue
+        log(f"{account_of(ch)}: {len(found)} video(s)")
+        for u, t in found.items():
+            links.setdefault(u, (t, account_of(ch)))
+    log(f"{len(links)} unique video link(s) across {len(channels)} channel(s)")
 
     done = {v["id"] for v in m["videos"]}
 
     def want(i):
-        if i in done or i in m["skipped"]:
+        if i in done or i in m["skipped"] or i in m["duplicates"] or i in m["superseded"]:
             return False
         f = m["failed"].get(i)
         return not (f and f["count"] >= MAX_TRIES)
 
-    todo = []
-    for url, t in links.items():
-        if want(vid(url)):
-            todo.append(("f", url, t))
-    for url, t in ytl:
-        i = yvid(url.split("v=")[1])
-        if not want(i):
-            continue
-        if not series_of(t):            # keyword filter: only import videos that belong to one of your series
-            m["skipped"][i] = url
-            continue
-        todo.append(("y", url, t))
-    log(f"{len(todo)} video(s) to look at")
-    with ThreadPoolExecutor(6) as ex:
-        results = list(ex.map(gather_any, todo))
+    todo = [(u, t, a) for u, (t, a) in links.items() if want(vid(u))]
+    log(f"{len(todo)} new video(s) to look at")
+    results = []
+    if todo:
+        with ThreadPoolExecutor(6) as ex:
+            results = list(ex.map(gather, todo))
     cands = []
     for r in results:
         if r[0] == "skip":
             m["skipped"][r[1]] = r[2]
         elif r[0] == "ok":
             cands.append(r[1])
-
-    keys = {(v.get("series"), v.get("ep")) for v in m["videos"] if v.get("ep") and v.get("series") != "other"}
-    uniq = []
-    for c in cands:                     # skip an episode that is already in the library (e.g. on both sites)
-        s, e = series_of(c["title"]), ep_of(c["title"])
-        if s and e and (s, e) in keys:
-            log(f"  duplicate episode, skipping: {c['title'][:70]}")
-            m["skipped"][c["id"]] = c["source"]
-            continue
-        if s and e:
-            keys.add((s, e))
-        uniq.append(c)
-    cands = sorted(uniq, key=lambda c: c["date"] or "", reverse=True)
+    cands = select(m, cands)
+    cands.sort(key=lambda c: c["date"] or "", reverse=True)
     log(f"{len(cands)} to download")
 
     processed, failed = 0, 0
@@ -854,14 +931,22 @@ def main():
         if out_of_time():
             log("Time budget reached; the rest continues in the next run")
             break
-        log(f"[{idx}/{len(cands)}] {c['date']} {c['title']}")
+        q = c.get("q") or {}
+        log(f"[{idx}/{len(cands)}] {c['date']} {c['title']} ({q.get('height')}p, from {c.get('account')})")
         try:
             v = process(c, rels)
+            for oid in c.get("replaces", []):
+                old = next((x for x in m["videos"] if x["id"] == oid), None)
+                if old:
+                    log(f"  replacing the {old.get('height')}p copy with {v['height']}p")
+                    supersede(m, oid, v)
+                    drop_assets(urls(old), urls(v), rels)
+                    (THUMBS / f"{oid}.jpg").unlink(missing_ok=True)
             m["videos"].append(v)
             m["failed"].pop(c["id"], None)
             processed += 1
             assign(m)
-            save(m)
+            save(m, channels)
             commit(f"Add {v['date']} {v['title'][:60]}")
             deploy_now()
         except Exception as e:
@@ -869,42 +954,35 @@ def main():
             traceback.print_exc()
             f = m["failed"].setdefault(c["id"], {"count": 0})
             f.update(count=f["count"] + 1, error=str(e)[:300], title=c["title"], source=c["source"])
-            save(m)
+            save(m, channels)
 
-    # quality upgrades: re-check lower-quality videos and replace them once a better version exists
-    ups = 0
+    ups = 0     # same-source upgrades: re-check lower-quality videos and replace when a better file appears
     for v in sorted(m["videos"], key=lambda x: x.get("date") or "", reverse=True):
         if out_of_time() or ups >= 25:
             break
         if (v.get("height") or 0) >= MAX_H or not due(v):
             continue
         ups += 1
-        media = [] if is_yt(v["source"]) else ((page_info(v["source"]) or {}).get("media", []))
+        media = (page_info(v["source"]) or {}).get("media", [])
         bh = best_height(v["source"], media)
         v["qcheck"] = now_iso()
         if bh > (v.get("height") or 0) + 40:
             log(f"Upgrade: {v['title'][:60]} {v.get('height')}p -> {bh}p")
             try:
                 new = process({"id": v["id"], "title": v["title"], "date": v["date"],
-                               "source": v["source"], "media": media}, rels)
-                urls = lambda x: {p["url"] for p in x["parts"]} | \
-                    {p["url"] for y in x.get("variants", []) for p in y["parts"]}
-                for u in urls(v) - urls(new):
-                    tag, name = split_url(u)
-                    if tag:
-                        rels.delete(tag, name)
+                               "source": v["source"], "media": media, "account": v.get("account")}, rels)
+                drop_assets(urls(v), urls(new), rels)
                 v.clear()
                 v.update(new)
                 processed += 1
                 assign(m)
-                save(m)
+                save(m, channels)
                 commit(f"Upgrade quality {v['date']} {v['title'][:50]}")
                 deploy_now()
             except Exception:
                 traceback.print_exc()
-        save(m)
+        save(m, channels)
 
-    # add lower-quality renditions to videos that don't have them yet (newest first)
     for v in sorted([x for x in m["videos"] if needs_var(x)], key=lambda x: x.get("date") or "", reverse=True):
         if out_of_time():
             break
@@ -912,20 +990,20 @@ def main():
         try:
             if add_variants(v, rels):
                 processed += 1
-                save(m)
+                save(m, channels)
                 commit(f"Add lower qualities {v['date']}")
                 deploy_now()
         except Exception as e:
             v["vtried"] = v.get("vtried", 0) + 1
             log(f"  failed: {str(e)[:200]}")
-            save(m)
+            save(m, channels)
 
     have = {v["id"] for v in m["videos"]}
     remaining = sum(1 for c in cands if c["id"] not in have and m["failed"].get(c["id"], {}).get("count", 0) < MAX_TRIES)
     remaining += sum(1 for v in m["videos"] if needs_var(v))
     m["checked"] = now_iso()
     assign(m)
-    save(m)
+    save(m, channels)
     commit("Daily check")
     deploy_now(True)
     log(f"Done: {processed} changes, {failed} failed, {remaining} remaining")
@@ -933,9 +1011,14 @@ def main():
     if out:
         with open(out, "a") as f:
             f.write(f"remaining={remaining}\nprocessed={processed}\n")
-    if failed and not processed:
-        sys.exit(1)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception:
+        traceback.print_exc()
+        print("::warning::sync hit an error; see the log above. Exiting 0 so the site still deploys.")
+    sys.exit(0)

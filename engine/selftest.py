@@ -19,14 +19,12 @@ T1 = "Bachelor Point | Season 05 | Chapters 17 Last | Episode 138 | King Shahapu
 T2 = "Bachelor Point | Season 05 | Chapters 16 | Episode 138 | King Shahapur Tv Natok"
 T3 = "Bachelor Point | Season 05 | Chapters 16 | Episode 200 | King Shahapur Tv Natok"
 
-# --- episode identification
 check("episode key", sync.episode_key(T1) == "bachelor point|s5|e138")
 check("same episode, different wording -> same key", sync.episode_key(T1) == sync.episode_key(T2))
 check("different episode -> different key", sync.episode_key(T1) != sync.episode_key(T3))
 check("no episode -> None", sync.episode_key("Random clip") is None)
 check("'step 5' is not an episode", sync.episode_key("Next step 5 | Season 1") is None)
 
-# --- quality comparison
 check("1080p beats 432p", sync.better(q(1080, 1200, 2_000_000), q(432, 1200, 800_000)))
 check("432p does not beat 1080p", not sync.better(q(432, 1200, 800_000), q(1080, 1200, 2_000_000)))
 check("cut-short copy never wins", not sync.better(q(1080, 900, 2_000_000), q(432, 1200, 800_000)))
@@ -36,7 +34,6 @@ check("big bitrate gain wins at same height", sync.better(q(1080, 1200, 2_600_00
 check("unknown quality never wins", not sync.better(q(0, 0, 0), q(432, 1200, 800_000)))
 
 
-# --- best-copy selection
 def fresh():
     return {"videos": [{"id": "old1", "title": T1, "height": 432, "duration": 1283, "size": 148_065_875,
                         "source": "s", "parts": [{"url": "x"}]}], "duplicates": {}, "superseded": {},
@@ -81,7 +78,6 @@ sync.supersede(m, "old1", new)
 check("superseded video leaves library but is remembered",
       not m["videos"] and m["superseded"]["old1"]["replaced_by"] == "n1" and m["superseded"]["old1"]["parts"])
 
-# --- channels.txt parsing
 with tempfile.TemporaryDirectory() as td:
     f = Path(td) / "channels.txt"
     f.write_text("# comment\nhttps://www.febspot.com/a/\n\nwww.febspot.com/b # trailing\nhttps://www.febspot.com/a\n")
@@ -93,7 +89,6 @@ with tempfile.TemporaryDirectory() as td:
           ch == ["https://www.febspot.com/a/", "https://www.febspot.com/b"])
     check("account name from URL", sync.account_of("https://www.febspot.com/shakil23/") == "shakil23")
 
-# --- library integrity
 lib = Path(__file__).resolve().parent.parent / "data" / "library.json"
 data = json.loads(lib.read_text(encoding="utf-8"))
 ids = [v["id"] for v in data["videos"]]
@@ -103,7 +98,6 @@ check("library.json: every video has title + part url",
 need = int(os.environ.get("EXPECT_MIN_VIDEOS") or 0)
 check(f"library.json: at least {need} videos preserved", len(ids) >= need)
 
-# --- workflow validity
 try:
     import yaml
     wf = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github/workflows/sync.yml").read_text())
