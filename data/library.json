@@ -2,6 +2,51 @@
  "version": 2,
  "videos": [
   {
+   "id": "92b375651c1a",
+   "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 140 | King Shahapur Tv | Like Common | Share 3",
+   "date": "2026-11-29",
+   "source": "https://www.febspot.com/video/3634162",
+   "account": "shakil23",
+   "duration": 1435,
+   "height": 1080,
+   "size": 645641731,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-29_92b375651c1a_bachelor-point-season-05-chapters-17-last-episode.mp4",
+     "size": 645641731,
+     "duration": 1435
+    }
+   ],
+   "variants": [
+    {
+     "height": 720,
+     "size": 184357466,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-29_92b375651c1a_bachelor-point-season-05-chapters-17-last-episode_720p.mp4",
+       "size": 184357466,
+       "duration": 1435
+      }
+     ]
+    },
+    {
+     "height": 480,
+     "size": 112625550,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-29_92b375651c1a_bachelor-point-season-05-chapters-17-last-episode_480p.mp4",
+       "size": 112625550,
+       "duration": 1435
+      }
+     ]
+    }
+   ],
+   "thumb": 1,
+   "qcheck": "2026-12-21T17:35:38+00:00",
+   "series": "s5",
+   "ep": 140
+  },
+  {
    "id": "f093721593ab",
    "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 138 | King Shahapur Tv",
    "date": "2026-11-27",
@@ -1600,10 +1645,30 @@
  ],
  "skipped": {
   "1aca1e955949": "https://www.febspot.com/video/3570448",
-  "599ff41d9673": "https://www.febspot.com/video/3504096"
+  "599ff41d9673": "https://www.febspot.com/video/3504096",
+  "9213c84d157e": "https://www.febspot.com/video/3615848",
+  "ab61339d0458": "https://www.febspot.com/video/3615477",
+  "12544a9a972b": "https://www.febspot.com/video/3513178",
+  "c1969fda1279": "https://www.febspot.com/video/3513154",
+  "f6c87fd50ae6": "https://www.febspot.com/video/3510084",
+  "6c80ce9836ab": "https://www.febspot.com/video/3505623",
+  "2f3b4810ba0a": "https://www.febspot.com/video/3503694",
+  "e9d895bd5c9e": "https://www.febspot.com/video/3497484",
+  "80ed1999b6ca": "https://www.febspot.com/video/3495461",
+  "6e514ae1816a": "https://www.febspot.com/video/3493554",
+  "1906ba3cca14": "https://www.febspot.com/video/3492423",
+  "fde955794ee8": "https://www.febspot.com/video/3484785",
+  "78ddd898244f": "https://www.febspot.com/video/3434274",
+  "dff4dca7a4b1": "https://www.febspot.com/video/3434263",
+  "a023759a779a": "https://www.febspot.com/video/3385567",
+  "637add214aa1": "https://www.febspot.com/video/3314652",
+  "ed36e7ac1904": "https://www.febspot.com/video/3312890",
+  "c943ff8aad94": "https://www.febspot.com/video/3309064",
+  "07df57edfcb7": "https://www.febspot.com/video/3308268",
+  "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-21T17:23:29+00:00",
+ "updated": "2026-12-21T17:35:38+00:00",
  "checked": "2026-12-21T01:10:49+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
@@ -1634,7 +1699,16 @@
   "natok",
   "=share"
  ],
- "duplicates": {},
+ "duplicates": {
+  "541c1a418d55": "https://www.febspot.com/video/3633893",
+  "0f1911298b4e": "https://www.febspot.com/video/3633892",
+  "82ec603f16ed": "https://www.febspot.com/video/3633890",
+  "7d418c78fea6": "https://www.febspot.com/video/3633884",
+  "483248acb5dd": "https://www.febspot.com/video/3633882",
+  "2128b0bad4f8": "https://www.febspot.com/video/3621977",
+  "f95c7f7008ff": "https://www.febspot.com/video/3381395",
+  "5a4c75a251e0": "https://www.febspot.com/video/3381341"
+ },
  "superseded": {},
  "channels": [
   "https://www.febspot.com/md-shaifuddin/",
