@@ -1405,6 +1405,40 @@
    "ep": 6
   },
   {
+   "id": "8db8434564b2",
+   "title": "Sultan Salahuddin Ayyubi Bangla Dubbed| Season-01| Episode-07",
+   "date": "2026-09-29",
+   "source": "https://www.febspot.com/video/3497328",
+   "account": "9bce8daa6444c292bf733a8dc76968b5",
+   "duration": 2691,
+   "height": 720,
+   "size": 591129056,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-09-29_8db8434564b2_sultan-salahuddin-ayyubi-bangla-dubbed-season-01-e.mp4",
+     "size": 591129056,
+     "duration": 2691
+    }
+   ],
+   "variants": [
+    {
+     "height": 480,
+     "size": 202355321,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-09-29_8db8434564b2_sultan-salahuddin-ayyubi-bangla-dubbed-season-01-e_480p.mp4",
+       "size": 202355321,
+       "duration": 2691
+      }
+     ]
+    }
+   ],
+   "thumb": 1,
+   "qcheck": "2026-12-21T23:08:38+00:00",
+   "series": "s1",
+   "ep": 7
+  },
+  {
    "id": "e17a1209a417",
    "title": "Bachelor Point | Season 05 | Chapters 15 | Episode 119 | King Shahapur Tv Natok",
    "date": "2026-09-17",
@@ -2310,7 +2344,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-21T23:03:37+00:00",
+ "updated": "2026-12-21T23:08:38+00:00",
  "checked": "2026-12-21T22:51:12+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
