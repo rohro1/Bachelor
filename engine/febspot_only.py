@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Launcher: runs engine/sync.py with yt-dlp restricted to the generic/Febspot extractors.
-Set ALLOW_ANY_EXTRACTOR=1 to lift the restriction."""
+YouTube and every other site are blocked. Set ALLOW_ANY_EXTRACTOR=1 to lift this."""
 import os, runpy, sys
 from pathlib import Path
 import yt_dlp
@@ -10,7 +10,7 @@ if os.environ.get("ALLOW_ANY_EXTRACTOR") != "1":
 
     def _init(self, params=None, *a, **k):
         params = dict(params or {})
-        params.setdefault("allowed_extractors", [r"(?i)^(generic|febspot.*)$"])
+        params["allowed_extractors"] = [r"(?i)^(generic|febspot.*)$"]
         _orig(self, params, *a, **k)
 
     yt_dlp.YoutubeDL.__init__ = _init

@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 var h=location.hostname,seg=location.pathname.split("/")[1];
-var REPO=(/\.github\.io$/.test(h)&&seg)?h.split(".")[0]+"/"+seg:"rohro1/febvault";
+var REPO=(/\.github\.io$/.test(h)&&seg)?h.split(".")[0]+"/"+seg:"rohro1/Bachelor";
 var API="https://api.github.com/repos/"+REPO;
 var tabs=[["sync","Sync"],["series","Series & filters"],["settings","Quality & channel"],["logs","Logs"],["connect","Connect"]];
 var gen=0;
@@ -145,6 +145,8 @@ async function tSync(g){
   (L.series||[]).forEach(function(s){names[s.id]=s.name;cnt[s.id]=0});
   L.videos.forEach(function(v){cnt[v.series]=(cnt[v.series]||0)+1});
   Object.keys(cnt).forEach(function(k){html+=esc(names[k]||"Other")+': '+cnt[k]+'<br>'});
+  var hs={},tb=0;L.videos.forEach(function(v){var k=v.height?v.height+"p":"?";hs[k]=(hs[k]||0)+1;tb+=v.size||0});
+  html+='Quality: '+Object.keys(hs).map(function(k){return esc(k)+' x'+hs[k]}).join(" &middot; ")+'<br>Total size: '+(tb/1073741824).toFixed(1)+' GB<br>';
   html+='</div>';
   var fk=Object.keys(fl);
   if(fk.length){html+='<div class="adm-card"><b>Failed videos ('+fk.length+')</b>';fk.forEach(function(k){html+='<br><small>'+esc((fl[k].title||k).slice(0,70))+' &mdash; tried '+fl[k].count+'x: '+esc(fl[k].error||"")+'</small>'});html+='</div>'}
@@ -169,7 +171,7 @@ async function tSeries(g){
   '<small class="hint">Start a word with = to hide only a title segment that is exactly that word.</small>'+
   '<div class="adm-row"><button class="adm-b" id="pv">Preview matches</button><button class="adm-b big" id="sv">Save</button><button class="adm-b big" id="sr">Save and reorganize now</button></div><div id="pvo"></div>';
   async function save(){
-    var out="# FebVault settings (edited from the website admin panel)\n\n[channels]\n"+trimLines($("#ta1").value)+"\n\n[series]\n"+trimLines($("#ta2").value)+"\n\n[hide]\n"+trimLines($("#ta3").value)+"\n";
+    var out="# Bachelor settings (edited from the website admin panel)\n\n[channels]\n"+trimLines($("#ta1").value)+"\n\n[series]\n"+trimLines($("#ta2").value)+"\n\n[hide]\n"+trimLines($("#ta3").value)+"\n";
     var res=await gh("/contents/series.txt",{method:"PUT",body:{message:"Update series settings from the site",content:enc(out),sha:sha,branch:"main"}});
     sha=res.content.sha;
   }

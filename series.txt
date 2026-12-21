@@ -1,4 +1,4 @@
-# FebVault settings (edited from the website admin panel)
+# Bachelor settings (edited from the website admin panel)
 
 [channels]
 

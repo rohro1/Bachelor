@@ -4,7 +4,7 @@ on:
     - cron: "23 9 * * *"
   push:
     branches: [main]
-    paths: ["channels.txt"]          # edit channels.txt -> sync starts automatically
+    paths: ["channels.txt", "engine/**", ".github/workflows/sync.yml"]
   workflow_dispatch:
     inputs:
       doctor:
@@ -21,7 +21,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: febvault-sync
+  group: bachelor-sync
   cancel-in-progress: false
 jobs:
   sync:
@@ -29,13 +29,15 @@ jobs:
     timeout-minutes: 355
     env:
       GH_TOKEN: ${{ github.token }}
-      CHANNEL_URL: ${{ vars.CHANNEL_URL }}
+      CHANNEL_URL: ${{ vars.CHANNEL_URL || 'https://www.febspot.com/md-shaifuddin/' }}
       CHANNEL_URLS: ${{ vars.CHANNEL_URLS }}
       TITLE_KEYWORDS: ${{ vars.TITLE_KEYWORDS }}
       SINCE_DATE: ${{ vars.SINCE_DATE }}
       VIDEO_URL_REGEX: ${{ vars.VIDEO_URL_REGEX }}
       TIME_BUDGET_MIN: ${{ vars.TIME_BUDGET_MIN }}
       DURATION_TOLERANCE: ${{ vars.DURATION_TOLERANCE }}
+      MAX_HEIGHT: ${{ vars.MAX_HEIGHT || '4320' }}
+      RENDITIONS: ${{ vars.RENDITIONS || '0' }}
       RETRY_FAILED: ${{ inputs.retry_failed && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
@@ -47,14 +49,16 @@ jobs:
           if ! ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264; then
             sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           fi
-          pip install -q -U yt-dlp requests beautifulsoup4
+          pip install -q -U yt-dlp requests beautifulsoup4 
       - name: Keep the schedule enabled
         continue-on-error: true
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/sync.yml/enable"
       - name: Git identity
         run: |
-          git config user.name "febvault[bot]"
-          git config user.email "febvault@users.noreply.github.com"
+          git config user.name "bachelor[bot]"
+          git config user.email "bachelor-bot@users.noreply.github.com"
+      - name: Febspot only (drop any YouTube links)
+        run: sed -i -E '/youtube\.com|youtu\.be/Id' series.txt channels.txt || true
       - name: Sync
         id: sync
         run: python engine/febspot_only.py ${{ inputs.doctor && '--doctor' || '' }}
@@ -65,6 +69,9 @@ jobs:
     needs: sync
     if: ${{ always() && needs.sync.result != 'skipped' }}
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.dep.outputs.page_url }}
@@ -73,10 +80,12 @@ jobs:
         with:
           ref: main
       - run: |
-          mkdir _site
-          cp site/* _site/
+          mkdir -p _site/thumbs
+          cp -r site/. _site/
           cp data/library.json _site/library.json
+          cp data/thumbs/*.jpg _site/thumbs/ 2>/dev/null || true
           cp data/quality_report.md data/quality_report.json _site/ 2>/dev/null || true
+          touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

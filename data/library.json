@@ -4986,26 +4986,7 @@
   "yt88309da8b0": "https://www.youtube.com/watch?v=VzPuI67zJHo",
   "ytaa2abdbe0d": "https://www.youtube.com/watch?v=Ny06pIiRumM"
  },
- "failed": {
-  "ytcf58ba0725": {
-   "count": 1,
-   "error": "could not download any media source: ERROR: [youtube] Wc6asEzAvpo: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://",
-   "title": "Bachelor Point | Season 4 | MEGA VERSION | EP 71- 75 | Kajal Arefin Ome | Dhruba Tv Drama Serial",
-   "source": "https://www.youtube.com/watch?v=Wc6asEzAvpo"
-  },
-  "yt3d2d3f1b73": {
-   "count": 1,
-   "error": "could not download any media source: ERROR: [youtube] 7ECW0qb4-Zk: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://",
-   "title": "Bachelor Point | Season 2 | EPISODE- 12 | Kajal Arefin Ome | Dhruba Tv Drama Serial",
-   "source": "https://www.youtube.com/watch?v=7ECW0qb4-Zk"
-  },
-  "yt326f4d45fd": {
-   "count": 1,
-   "error": "could not download any media source: ERROR: [youtube] tsNtnvTwgvQ: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://",
-   "title": "Bachelor Point | Season 3 | MEGA VERSION | EP 49-51 | Kajal Arefin Ome | Dhruba Tv Drama Serial",
-   "source": "https://www.youtube.com/watch?v=tsNtnvTwgvQ"
-  }
- },
+ "failed": {},
  "channel": "https://www.febspot.com/md-shaifuddin/",
  "updated": "2026-12-20T23:47:18+00:00",
  "checked": "2026-12-20T15:20:49+00:00",

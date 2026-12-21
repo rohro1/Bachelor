@@ -9,7 +9,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: febvault-pages
+  group: pages
   cancel-in-progress: false
 jobs:
   deploy:
@@ -26,6 +26,7 @@ jobs:
           cp -r site/. _site/
           cp data/library.json _site/library.json
           cp data/thumbs/*.jpg _site/thumbs/ 2>/dev/null || true
+          cp data/quality_report.md data/quality_report.json _site/ 2>/dev/null || true
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
