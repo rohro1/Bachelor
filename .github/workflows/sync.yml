@@ -87,7 +87,7 @@ jobs:
 
   deploy:
     needs: sync
-    if: always() && needs.sync.result != 'skipped'
+    if: needs.sync.result == 'success'
     runs-on: ubuntu-latest
 
     permissions:
