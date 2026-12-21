@@ -636,6 +636,51 @@
    "ep": 128
   },
   {
+   "id": "2b8fe62b0423",
+   "title": "EPISODE 126 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome | Boom Films 2",
+   "date": "2026-11-09",
+   "source": "https://www.febspot.com/video/3613495",
+   "account": "shakil23",
+   "duration": 1301,
+   "height": 1080,
+   "size": 286678459,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-09_2b8fe62b0423_episode-126-bachelor-point-s5-nehal-kabila-habu-pa.mp4",
+     "size": 286678459,
+     "duration": 1301
+    }
+   ],
+   "variants": [
+    {
+     "height": 720,
+     "size": 226380170,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-09_2b8fe62b0423_episode-126-bachelor-point-s5-nehal-kabila-habu-pa_720p.mp4",
+       "size": 226380170,
+       "duration": 1301
+      }
+     ]
+    },
+    {
+     "height": 480,
+     "size": 133100465,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-09_2b8fe62b0423_episode-126-bachelor-point-s5-nehal-kabila-habu-pa_480p.mp4",
+       "size": 133100465,
+       "duration": 1301
+      }
+     ]
+    }
+   ],
+   "thumb": 1,
+   "qcheck": "2026-12-21T20:06:03+00:00",
+   "series": "other",
+   "ep": 126
+  },
+  {
    "id": "e6ff833f361c",
    "title": "Bachelor Point | Season 05 | Chapters 16 | Episode 128 | King Shahapur Tv Natok",
    "date": "2026-11-01",
@@ -1893,7 +1938,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-21T19:37:46+00:00",
+ "updated": "2026-12-21T20:06:03+00:00",
  "checked": "2026-12-21T01:10:49+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
