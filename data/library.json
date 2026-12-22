@@ -2861,7 +2861,31 @@
    "series": "s5",
    "ep": 98,
    "thumb": 1,
-   "qcheck": "2026-12-21T00:37:48+00:00"
+   "qcheck": "2026-12-21T00:37:48+00:00",
+   "variants": [
+    {
+     "height": 720,
+     "size": 174147200,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-28_dbe2e82add41_bachelor-point-season-05-chapters-13-episode-98-ki_720p.mp4",
+       "size": 174147200,
+       "duration": 1144
+      }
+     ]
+    },
+    {
+     "height": 480,
+     "size": 104129864,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-28_dbe2e82add41_bachelor-point-season-05-chapters-13-episode-98-ki_480p.mp4",
+       "size": 104129864,
+       "duration": 1144
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "c5114b1597a4",
@@ -3642,7 +3666,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-22T06:10:04+00:00",
+ "updated": "2026-12-22T06:14:06+00:00",
  "checked": "2026-12-22T03:42:49+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
