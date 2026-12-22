@@ -2949,7 +2949,31 @@
    "series": "s5",
    "ep": 102,
    "thumb": 1,
-   "qcheck": "2026-12-21T00:37:52+00:00"
+   "qcheck": "2026-12-21T00:37:52+00:00",
+   "variants": [
+    {
+     "height": 720,
+     "size": 164513072,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-28_a78fa202018b_bachelor-point-season-05-chapters-13-episode-102-k_720p.mp4",
+       "size": 164513072,
+       "duration": 1365
+      }
+     ]
+    },
+    {
+     "height": 480,
+     "size": 98415399,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-28_a78fa202018b_bachelor-point-season-05-chapters-13-episode-102-k_480p.mp4",
+       "size": 98415399,
+       "duration": 1365
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "79b80f841052",
@@ -3690,7 +3714,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-22T06:19:34+00:00",
+ "updated": "2026-12-22T06:24:12+00:00",
  "checked": "2026-12-22T03:42:49+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
