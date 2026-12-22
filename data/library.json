@@ -3169,7 +3169,31 @@
    "series": "s5",
    "ep": 94,
    "thumb": 1,
-   "qcheck": "2026-12-21T00:38:04+00:00"
+   "qcheck": "2026-12-21T00:38:04+00:00",
+   "variants": [
+    {
+     "height": 720,
+     "size": 152734632,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-27_ed8a817ee094_bachelor-point-season-05-chapters-12-episode-94-ki_720p.mp4",
+       "size": 152734632,
+       "duration": 1315
+      }
+     ]
+    },
+    {
+     "height": 480,
+     "size": 92433960,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-27_ed8a817ee094_bachelor-point-season-05-chapters-12-episode-94-ki_480p.mp4",
+       "size": 92433960,
+       "duration": 1315
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "224d7e3a007a",
@@ -3810,7 +3834,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-22T06:42:50+00:00",
+ "updated": "2026-12-22T06:47:09+00:00",
  "checked": "2026-12-22T03:42:49+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
