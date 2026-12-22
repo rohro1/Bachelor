@@ -3974,7 +3974,31 @@
    "series": "s5",
    "ep": 89,
    "thumb": 1,
-   "qcheck": "2026-12-21T00:38:23+00:00"
+   "qcheck": "2026-12-21T00:38:23+00:00",
+   "variants": [
+    {
+     "height": 720,
+     "size": 164521343,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-06-03_3a35e2fcd1b8_bachelor-point-season-05-chapters-12-episode-89-ki_720p.mp4",
+       "size": 164521343,
+       "duration": 1314
+      }
+     ]
+    },
+    {
+     "height": 480,
+     "size": 98926518,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-06-03_3a35e2fcd1b8_bachelor-point-season-05-chapters-12-episode-89-ki_480p.mp4",
+       "size": 98926518,
+       "duration": 1314
+      }
+     ]
+    }
+   ]
   }
  ],
  "skipped": {
@@ -4002,7 +4026,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-22T07:17:49+00:00",
+ "updated": "2026-12-22T07:22:19+00:00",
  "checked": "2026-12-22T03:42:49+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
