@@ -3369,6 +3369,40 @@
    "ep": 100
   },
   {
+   "id": "e7e3b63128ae",
+   "title": "Brazentina Club (2026) | Season 01 | Episode 01 ⚽️",
+   "date": "2026-07-15",
+   "source": "https://www.febspot.com/video/3305939",
+   "account": "9bce8daa6444c292bf733a8dc76968b5",
+   "duration": 1462,
+   "height": 720,
+   "size": 438238708,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-15_e7e3b63128ae_brazentina-club-2026-season-01-episode-01.mp4",
+     "size": 438238708,
+     "duration": 1462
+    }
+   ],
+   "variants": [
+    {
+     "height": 480,
+     "size": 144213024,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-15_e7e3b63128ae_brazentina-club-2026-season-01-episode-01_480p.mp4",
+       "size": 144213024,
+       "duration": 1462
+      }
+     ]
+    }
+   ],
+   "thumb": 1,
+   "qcheck": "2026-12-22T05:48:46+00:00",
+   "series": "s1",
+   "ep": 1
+  },
+  {
    "id": "8c0788f98e10",
    "title": "Brazentina Club (2026) | Season 01 | Episode 02 ⚽",
    "date": "2026-07-15",
@@ -3488,7 +3522,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-22T05:29:21+00:00",
+ "updated": "2026-12-22T05:48:46+00:00",
  "checked": "2026-12-22T03:42:49+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
