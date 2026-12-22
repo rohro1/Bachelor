@@ -3369,6 +3369,40 @@
    "ep": 100
   },
   {
+   "id": "8c0788f98e10",
+   "title": "Brazentina Club (2026) | Season 01 | Episode 02 ⚽",
+   "date": "2026-07-15",
+   "source": "https://www.febspot.com/video/3305940",
+   "account": "9bce8daa6444c292bf733a8dc76968b5",
+   "duration": 1242,
+   "height": 720,
+   "size": 343497494,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-15_8c0788f98e10_brazentina-club-2026-season-01-episode-02.mp4",
+     "size": 343497494,
+     "duration": 1242
+    }
+   ],
+   "variants": [
+    {
+     "height": 480,
+     "size": 103802854,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-15_8c0788f98e10_brazentina-club-2026-season-01-episode-02_480p.mp4",
+       "size": 103802854,
+       "duration": 1242
+      }
+     ]
+    }
+   ],
+   "thumb": 1,
+   "qcheck": "2026-12-22T05:29:21+00:00",
+   "series": "s1",
+   "ep": 2
+  },
+  {
    "id": "a5cd46733c44",
    "title": "Bachelor Point | Season 05 | Chapters 12 | Episode 91 | King Shahapur Tv",
    "date": "2026-06-03",
@@ -3454,7 +3488,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-22T05:14:54+00:00",
+ "updated": "2026-12-22T05:29:21+00:00",
  "checked": "2026-12-22T03:42:49+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
