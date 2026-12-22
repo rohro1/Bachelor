@@ -3301,6 +3301,40 @@
    "ep": 99
   },
   {
+   "id": "28f9168b6ac4",
+   "title": "EPISODE 97 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome",
+   "date": "2026-07-16",
+   "source": "https://www.febspot.com/video/3305958",
+   "account": "9bce8daa6444c292bf733a8dc76968b5",
+   "duration": 1204,
+   "height": 720,
+   "size": 221702292,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-16_28f9168b6ac4_episode-97-bachelor-point-s5-nehal-kabila-habu-pas.mp4",
+     "size": 221702292,
+     "duration": 1204
+    }
+   ],
+   "variants": [
+    {
+     "height": 480,
+     "size": 111481798,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-16_28f9168b6ac4_episode-97-bachelor-point-s5-nehal-kabila-habu-pas_480p.mp4",
+       "size": 111481798,
+       "duration": 1204
+      }
+     ]
+    }
+   ],
+   "thumb": 1,
+   "qcheck": "2026-12-22T05:14:54+00:00",
+   "series": "other",
+   "ep": 97
+  },
+  {
    "id": "15f0e76b59c5",
    "title": "EPISODE 100 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome",
    "date": "2026-07-16",
@@ -3420,7 +3454,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-22T04:59:50+00:00",
+ "updated": "2026-12-22T05:14:54+00:00",
  "checked": "2026-12-22T03:42:49+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
