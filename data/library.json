@@ -2998,6 +2998,51 @@
    "ep": 3
   },
   {
+   "id": "982c4d40dff6",
+   "title": "Silo Season 3 Episode 1",
+   "date": "2026-07-18",
+   "source": "https://www.febspot.com/video/3308056",
+   "account": "9bce8daa6444c292bf733a8dc76968b5",
+   "duration": 3109,
+   "height": 802,
+   "size": 1392890476,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-18_982c4d40dff6_silo-season-3-episode-1.mp4",
+     "size": 1392890476,
+     "duration": 3109
+    }
+   ],
+   "variants": [
+    {
+     "height": 720,
+     "size": 371570322,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-18_982c4d40dff6_silo-season-3-episode-1_720p.mp4",
+       "size": 371570322,
+       "duration": 3109
+      }
+     ]
+    },
+    {
+     "height": 480,
+     "size": 212929209,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-18_982c4d40dff6_silo-season-3-episode-1_480p.mp4",
+       "size": 212929209,
+       "duration": 3109
+      }
+     ]
+    }
+   ],
+   "thumb": 1,
+   "qcheck": "2026-12-22T03:11:29+00:00",
+   "series": "s3",
+   "ep": 1
+  },
+  {
    "id": "20fb0363ec2a",
    "title": "Silo Season 3 Episode 2",
    "date": "2026-07-18",
@@ -3137,7 +3182,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-22T02:10:08+00:00",
+ "updated": "2026-12-22T03:11:29+00:00",
  "checked": "2026-12-21T22:51:12+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
