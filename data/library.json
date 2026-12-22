@@ -2964,6 +2964,40 @@
    "qcheck": "2026-12-21T00:38:14+00:00"
   },
   {
+   "id": "d645f1714efe",
+   "title": "Silo Season 3 Episode 3",
+   "date": "2026-07-18",
+   "source": "https://www.febspot.com/video/3308068",
+   "account": "9bce8daa6444c292bf733a8dc76968b5",
+   "duration": 2933,
+   "height": 536,
+   "size": 368822903,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-18_d645f1714efe_silo-season-3-episode-3.mp4",
+     "size": 368822903,
+     "duration": 2933
+    }
+   ],
+   "variants": [
+    {
+     "height": 480,
+     "size": 196263751,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-18_d645f1714efe_silo-season-3-episode-3_480p.mp4",
+       "size": 196263751,
+       "duration": 2933
+      }
+     ]
+    }
+   ],
+   "thumb": 1,
+   "qcheck": "2026-12-22T01:48:49+00:00",
+   "series": "s3",
+   "ep": 3
+  },
+  {
    "id": "14ce48605267",
    "title": "Bachelor Point | Season 05 | Chapter 13 | Episode 101 | King Shahapur Tv Natok",
    "date": "2026-07-17",
@@ -3069,7 +3103,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-22T01:29:25+00:00",
+ "updated": "2026-12-22T01:48:49+00:00",
  "checked": "2026-12-21T22:51:12+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
