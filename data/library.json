@@ -1926,6 +1926,40 @@
    "ep": 115
   },
   {
+   "id": "22c11084eed3",
+   "title": "EPISODE 113 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome | Boom Films",
+   "date": "2026-09-24",
+   "source": "https://www.febspot.com/video/3482934",
+   "account": "9bce8daa6444c292bf733a8dc76968b5",
+   "duration": 1062,
+   "height": 720,
+   "size": 221339798,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-09-24_22c11084eed3_episode-113-bachelor-point-s5-nehal-kabila-habu-pa.mp4",
+     "size": 221339798,
+     "duration": 1062
+    }
+   ],
+   "variants": [
+    {
+     "height": 480,
+     "size": 86297644,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-09-24_22c11084eed3_episode-113-bachelor-point-s5-nehal-kabila-habu-pa_480p.mp4",
+       "size": 86297644,
+       "duration": 1062
+      }
+     ]
+    }
+   ],
+   "thumb": 1,
+   "qcheck": "2026-12-22T00:12:48+00:00",
+   "series": "other",
+   "ep": 113
+  },
+  {
    "id": "e17a1209a417",
    "title": "Bachelor Point | Season 05 | Chapters 15 | Episode 119 | King Shahapur Tv Natok",
    "date": "2026-09-17",
@@ -2831,7 +2865,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-22T00:11:06+00:00",
+ "updated": "2026-12-22T00:12:48+00:00",
  "checked": "2026-12-21T22:51:12+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
