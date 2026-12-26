@@ -34,9 +34,14 @@ media = sync.media_urls(
     "https://www.febspot.com/video/3601595")
 check("media discovery ignores preview assets and keeps real streams",
       media == ["https://www.febspot.com/contents/videos/3601000/3601595/stream_1080p.mp4"])
-check("equal or lower measured height cannot replace an existing copy",
-    not sync.upgrade_height_verified(432, 432) and not sync.upgrade_height_verified(360, 432)
-    and sync.upgrade_height_verified(720, 432))
+current_quality = {"height": 432, "duration": 1198, "size": 140_659_922}
+check("larger complete same-height file is a valid quality improvement",
+    sync.upgrade_quality_verified({"height": 432, "duration": 1433, "size": 167_571_315},
+                        current_quality))
+check("same-height smaller or cut-short file is not an upgrade",
+    not sync.upgrade_quality_verified({"height": 432, "duration": 1198, "size": 140_000_000}, current_quality)
+    and not sync.upgrade_quality_verified({"height": 432, "duration": 900, "size": 200_000_000}, current_quality)
+    and not sync.upgrade_quality_verified({"height": 360, "duration": 1433, "size": 200_000_000}, current_quality))
 
 class FakeYDL:
     def __init__(self, params):
@@ -58,8 +63,10 @@ class FakeYDL:
 seen_sources = []
 original_ytdlp = sync.yt_dlp.YoutubeDL
 original_stream_probe = sync.probe_stream_height
+original_size_probe = sync.probe_stream_size
 sync.probe_stream_height = lambda url, ref: (360 if url.endswith("page") else
                                              432 if url.endswith("720p.mp4") else 1080)
+sync.probe_stream_size = lambda url, ref: 167_571_315 if url.endswith("720p.mp4") else 200_000_000
 sync.yt_dlp.YoutubeDL = FakeYDL
 try:
     best = sync.probe_quality("https://example.test/page", [
@@ -74,9 +81,11 @@ try:
 finally:
     sync.yt_dlp.YoutubeDL = original_ytdlp
     sync.probe_stream_height = original_stream_probe
+    sync.probe_stream_size = original_size_probe
 check("quality probe scans every stream and keeps the highest", best["height"] == 1080 and
-      best["source"].endswith("1080p.mp4") and scan_count == 3)
-check("actual dimensions override a misleading 720p format label", mislabeled["height"] == 432)
+    best["source"].endswith("1080p.mp4") and best["size"] == 200_000_000 and scan_count == 3)
+check("actual dimensions override a misleading 720p format label",
+    mislabeled["height"] == 432 and mislabeled["size"] == 167_571_315)
 check("previously duplicate channel copies remain eligible for rescanning",
       sync.should_scan("duplicate", set(), {"skipped": {}, "superseded": {},
                          "duplicates": {"duplicate": "https://example.test/video"}, "failed": {}}))
@@ -115,6 +124,12 @@ m = fresh()
 c = cand("n1", T2, q(1080, 1283, 2_000_000))
 keep = sync.select(m, [c])
 check("better copy is downloaded and replaces the old one", keep == [c] and c["replaces"] == ["old1"])
+
+m = fresh()
+larger = {"height": 432, "duration": 1283, "bitrate": 1_000_000, "size": 167_571_315}
+c = cand("nsize", T2, larger)
+keep = sync.select(m, [c])
+check("larger same-resolution candidate is selected", keep == [c] and c["replaces"] == ["old1"])
 
 m = fresh()
 c = cand("n2", T2, q(360, 1283, 300_000))

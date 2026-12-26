@@ -174,8 +174,9 @@ def assign(m):
 # ------------------------------------------------------------------ best-copy selection
 def q_of(v):
     d = v.get("duration") or 0
-    return {"height": v.get("height") or 0, "duration": d,
-            "bitrate": ((v.get("size") or 0) * 8 / d) if d else 0}
+    size = v.get("size") or 0
+    return {"height": v.get("height") or 0, "duration": d, "size": size,
+            "bitrate": (size * 8 / d) if d else 0}
 
 
 def similar(a, b):
@@ -186,8 +187,10 @@ def similar(a, b):
 
 
 def better(new, old):
-    nh, nd, nb = new.get("height") or 0, new.get("duration") or 0, new.get("bitrate") or 0
-    oh, od, ob = old.get("height") or 0, old.get("duration") or 0, old.get("bitrate") or 0
+    nh, nd = new.get("height") or 0, new.get("duration") or 0
+    oh, od = old.get("height") or 0, old.get("duration") or 0
+    nb, ob = new.get("bitrate") or 0, old.get("bitrate") or 0
+    ns, osize = new.get("size") or 0, old.get("size") or 0
     if nh <= 0 or nd <= 0:
         return False
     if oh <= 0 or od <= 0:
@@ -201,6 +204,8 @@ def better(new, old):
         return True
     if nh * 1.08 <= oh:
         return False
+    if ns and osize:
+        return ns > osize
     return nb > ob * 1.15
 
 
@@ -424,8 +429,32 @@ def probe_stream_height(url, referer):
         return 0
 
 
-def upgrade_height_verified(actual, current):
-    return actual > current
+def probe_stream_size(url, referer):
+    try:
+        response = requests.head(url, headers={**HEADERS, "Referer": referer},
+                                 timeout=30, allow_redirects=True)
+        return int(response.headers.get("Content-Length") or 0) if response.ok else 0
+    except requests.RequestException:
+        return 0
+
+
+def upgrade_quality_verified(actual, current):
+    nh, nd, ns = actual.get("height") or 0, actual.get("duration") or 0, actual.get("size") or 0
+    oh, od, osize = current.get("height") or 0, current.get("duration") or 0, current.get("size") or 0
+    if nh <= 0 or nd <= 0:
+        return False
+    if oh <= 0 or od <= 0:
+        return True
+    if nh < oh:
+        return False
+    longest = max(nd, od)
+    if nd < longest * (1 - TOL):
+        return False
+    if od < longest * (1 - TOL):
+        return True
+    if nh > oh:
+        return True
+    return ns > osize
 
 
 class QualityNotImproved(RuntimeError):
@@ -434,9 +463,10 @@ class QualityNotImproved(RuntimeError):
 
 def probe_quality(src, media):
     """Best quality (<= MAX_H) the source offers right now: height, duration, bitrate."""
-    best = {"height": 0, "duration": 0, "bitrate": 0, "source": None}
+    best = {"height": 0, "duration": 0, "bitrate": 0, "size": 0, "source": None}
     sources = list(dict.fromkeys([src] + list(media or [])))
     heights = {}
+    sizes = {}
     for s in sources:
         try:
             with yt_dlp.YoutubeDL(yopts(headers={**HEADERS, "Referer": src}, noplaylist=True)) as y:
@@ -450,14 +480,21 @@ def probe_quality(src, media):
                     heights[stream_url] = probe_stream_height(stream_url, src)
                 h = heights[stream_url] or int(f.get("height") or 0)
                 if 0 < h <= MAX_H:
-                    fs.append((f, h))
+                    size = int(f.get("filesize") or f.get("filesize_approx") or 0)
+                    if not size:
+                        if stream_url not in sizes:
+                            sizes[stream_url] = probe_stream_size(stream_url, src)
+                        size = sizes[stream_url]
+                    fs.append((f, h, size))
             if not fs:
                 continue
-            h = max(height for _, height in fs)
-            br = max((f.get("tbr") or 0) * 1000 for f, height in fs if height == h)
+            h = max(height for _, height, _ in fs)
+            size = max((size for _, height, size in fs if height == h), default=0)
             duration = float(inf.get("duration") or 0)
-            if (h, br, duration) > (best["height"], best["bitrate"], best["duration"]):
-                best = {"height": h, "duration": duration, "bitrate": br, "source": s}
+            br = max(((f.get("tbr") or 0) * 1000 or (fsize * 8 / duration if duration else 0)
+                      for f, height, fsize in fs if height == h), default=0)
+            if (h, br, duration, size) > (best["height"], best["bitrate"], best["duration"], best["size"]):
+                best = {"height": h, "duration": duration, "bitrate": br, "size": size, "source": s}
         except Exception:
             continue
     return best
@@ -773,10 +810,12 @@ def process(c, rels):
         convert(src, full)
         src.unlink()
         meta = probe(full)
-        minimum_height = c.get("min_height")
-        if minimum_height is not None and not upgrade_height_verified(meta["height"], minimum_height):
+        minimum_quality = c.get("min_quality")
+        actual_quality = {"height": meta["height"], "duration": meta["duration"], "size": full.stat().st_size}
+        if minimum_quality is not None and not upgrade_quality_verified(actual_quality, minimum_quality):
             raise QualityNotImproved(
-                f"downloaded {meta['height']}p is not above existing {minimum_height}p")
+            f"downloaded {meta['height']}p/{actual_quality['size']}B did not improve "
+            f"existing {minimum_quality['height']}p/{minimum_quality['size']}B")
         base = f"{date}_{c['id']}_{slug(title)}"
         th = False
         try:
@@ -994,8 +1033,15 @@ def main():
         log(f"[{idx}/{len(cands)}] {c['date']} {c['title']} ({q.get('height')}p, from {c.get('account')})")
         try:
             if c.get("replaces"):
-                c["min_height"] = max((x.get("height") or 0 for x in m["videos"]
-                                        if x["id"] in c["replaces"]), default=0)
+                replaced = [x for x in m["videos"] if x["id"] in c["replaces"]]
+                if replaced:
+                    current = replaced[0]
+                    for old in replaced[1:]:
+                        if better(q_of(old), q_of(current)):
+                            current = old
+                    c["min_quality"] = {"height": current.get("height") or 0,
+                                         "duration": current.get("duration") or 0,
+                                         "size": current.get("size") or 0}
             v = process(c, rels)
             for oid in c.get("replaces", []):
                 old = next((x for x in m["videos"] if x["id"] == oid), None)
@@ -1036,7 +1082,9 @@ def main():
             try:
                 new = process({"id": v["id"], "title": v["title"], "date": v["date"],
                                "source": v["source"], "media": media, "account": v.get("account"),
-                               "q": quality, "min_height": v.get("height") or 0}, rels)
+                               "q": quality, "min_quality": {"height": v.get("height") or 0,
+                                                                "duration": v.get("duration") or 0,
+                                                                "size": v.get("size") or 0}}, rels)
                 drop_assets(urls(v), urls(new), rels)
                 v.clear()
                 v.update(new)
