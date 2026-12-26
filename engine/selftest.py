@@ -169,6 +169,8 @@ try:
     import yaml
     wf = yaml.safe_load((Path(__file__).resolve().parent.parent / ".github/workflows/sync.yml").read_text())
     check("workflow: parses, has sync + deploy jobs", {"sync", "deploy"} <= set(wf["jobs"]))
+    checkout = next(s for s in wf["jobs"]["sync"]["steps"] if s.get("uses") == "actions/checkout@v4")
+    check("workflow: queued sync checks out current main", checkout.get("with", {}).get("ref") == "main")
 except ImportError:
     print("SKIP  workflow YAML check (PyYAML not installed)")
 

@@ -503,15 +503,35 @@ def commit(msg):
         (ROOT / "data" / "activity.log").write_text("\n".join(ACTIVITY) + "\n", encoding="utf-8")
     except Exception:
         pass
-    subprocess.run(["git", "-C", str(ROOT), "add", "data"])
-    if subprocess.run(["git", "-C", str(ROOT), "diff", "--cached", "--quiet"]).returncode == 0:
-        return
-    subprocess.run(["git", "-C", str(ROOT), "commit", "-q", "-m", msg])
-    for _ in range(3):
-        if subprocess.run(["git", "-C", str(ROOT), "push", "-q", "origin", "HEAD:main"]).returncode == 0:
-            return
-        subprocess.run(["git", "-C", str(ROOT), "pull", "-q", "--rebase", "--autostash", "origin", "main"])
+    added = subprocess.run(["git", "-C", str(ROOT), "add", "data"], capture_output=True, text=True)
+    if added.returncode:
+        log(f"WARNING: could not stage library changes: {added.stderr.strip()[-300:]}")
+        return False
+    if subprocess.run(["git", "-C", str(ROOT), "diff", "--cached", "--quiet"]).returncode != 0:
+        committed = subprocess.run(["git", "-C", str(ROOT), "commit", "-q", "-m", msg],
+                                   capture_output=True, text=True)
+        if committed.returncode:
+            log(f"WARNING: could not commit library changes: {committed.stderr.strip()[-300:]}")
+            return False
+    ahead = subprocess.run(["git", "-C", str(ROOT), "rev-list", "--count", "origin/main..HEAD"],
+                           capture_output=True, text=True)
+    if ahead.returncode or not ahead.stdout.strip() or ahead.stdout.strip() == "0":
+        return ahead.returncode == 0
+    for attempt in range(3):
+        pushed = subprocess.run(["git", "-C", str(ROOT), "push", "-q", "origin", "HEAD:main"],
+                                capture_output=True, text=True)
+        if pushed.returncode == 0:
+            return True
+        if attempt < 2:
+            rebased = subprocess.run(
+                ["git", "-C", str(ROOT), "pull", "-q", "--rebase", "--autostash", "origin", "main"],
+                capture_output=True, text=True)
+            if rebased.returncode:
+                subprocess.run(["git", "-C", str(ROOT), "rebase", "--abort"], capture_output=True)
+                log(f"WARNING: library push/rebase failed: {(rebased.stderr or rebased.stdout).strip()[-400:]}")
+                return False
     log("WARNING: could not push the library file; it will be retried on the next commit")
+    return False
 
 
 def deploy_now():
@@ -925,15 +945,15 @@ def main():
     rels = Releases()
     assign(m)
     save(m, channels)
-    commit("Organize library into series")
-    deploy_now()
+    if commit("Organize library into series"):
+        deploy_now()
 
     n = backfill_thumbs(m)
     if n:
         log(f"Built {n} thumbnail(s)")
         save(m, channels)
-        commit(f"Thumbnails ({n})")
-        deploy_now()
+        if commit(f"Thumbnails ({n})"):
+            deploy_now()
 
     links = {}
     for ch in channels:                      # channel order = tie-break order
@@ -989,8 +1009,8 @@ def main():
             processed += 1
             assign(m)
             save(m, channels)
-            commit(f"Add {v['date']} {v['title'][:60]}")
-            deploy_now()
+            if commit(f"Add {v['date']} {v['title'][:60]}"):
+                deploy_now()
         except QualityNotImproved as e:
             log(f"  kept existing copy: {e}")
             m["duplicates"][c["id"]] = c["source"]
@@ -1023,8 +1043,8 @@ def main():
                 processed += 1
                 assign(m)
                 save(m, channels)
-                commit(f"Upgrade quality {v['date']} {v['title'][:50]}")
-                deploy_now()
+                if commit(f"Upgrade quality {v['date']} {v['title'][:50]}"):
+                    deploy_now()
             except QualityNotImproved as e:
                 log(f"  kept existing copy: {e}")
             except Exception:
@@ -1039,8 +1059,8 @@ def main():
             if add_variants(v, rels):
                 processed += 1
                 save(m, channels)
-                commit(f"Add lower qualities {v['date']}")
-                deploy_now()
+                if commit(f"Add lower qualities {v['date']}"):
+                    deploy_now()
         except Exception as e:
             v["vtried"] = v.get("vtried", 0) + 1
             log(f"  failed: {str(e)[:200]}")
@@ -1052,8 +1072,8 @@ def main():
     m["checked"] = now_iso()
     assign(m)
     save(m, channels)
-    commit("Daily check")
-    deploy_now()
+    if commit("Daily check"):
+        deploy_now()
     log(f"Done: {processed} changes, {failed} failed, {remaining} remaining")
     out = os.environ.get("GITHUB_OUTPUT")
     if out:

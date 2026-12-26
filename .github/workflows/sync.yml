@@ -48,6 +48,8 @@ jobs:
       FEBSPOT_ONLY: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -75,10 +77,22 @@ jobs:
       - name: Save updated library
         if: always() && steps.selftest.outcome == 'success'
         run: |
-          git add data series.txt channels.txt || true
+          set -e
+          git add data series.txt channels.txt
           git diff --cached --quiet || git commit -q -m "Update Bachelor video library"
-          git pull -q --rebase origin main || true
-          git push -q origin HEAD:main || true
+          for attempt in 1 2 3; do
+            if git push -q origin HEAD:main; then
+              exit 0
+            fi
+            git fetch -q origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Library rebase conflicted; refusing to discard sync changes." >&2
+              exit 1
+            fi
+          done
+          echo "Could not publish library after three attempts." >&2
+          exit 1
       - name: Continue backfill in a new run
         if: ${{ steps.sync.outcome == 'success' && steps.sync.outputs.remaining != '' && steps.sync.outputs.remaining != '0' && steps.sync.outputs.processed != '0' }}
         run: gh workflow run sync.yml
