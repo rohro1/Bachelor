@@ -412,15 +412,27 @@ def page_info(url):
     return {"title": title, "date": parse_date(raw), "media": media_urls(html, url), "html": html}
 
 
-def height_from_url(url):
-    match = re.search(r"(?<!\d)(\d{3,4})p(?:\D|$)", urlparse(url or "").path, re.I)
-    return int(match[1]) if match else 0
+def probe_stream_height(url, referer):
+    headers = f"User-Agent: {UA}\r\nReferer: {referer}\r\n"
+    try:
+        result = subprocess.run(
+            ["ffprobe", "-v", "error", "-headers", headers, "-select_streams", "v:0",
+             "-show_entries", "stream=height", "-of", "csv=p=0", url],
+            text=True, capture_output=True, timeout=45)
+        return int(result.stdout.strip()) if result.returncode == 0 and result.stdout.strip() else 0
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return 0
+
+
+def upgrade_height_verified(actual, current):
+    return actual > current
 
 
 def probe_quality(src, media):
     """Best quality (<= MAX_H) the source offers right now: height, duration, bitrate."""
     best = {"height": 0, "duration": 0, "bitrate": 0, "source": None}
     sources = list(dict.fromkeys([src] + list(media or [])))
+    heights = {}
     for s in sources:
         try:
             with yt_dlp.YoutubeDL(yopts(headers={**HEADERS, "Referer": src}, noplaylist=True)) as y:
@@ -429,7 +441,12 @@ def probe_quality(src, media):
             for f in inf.get("formats") or [inf]:
                 if f.get("vcodec") == "none":
                     continue
-                h = int(f.get("height") or 0) or height_from_url(f.get("url") or s)
+                stream_url = f.get("url") or s
+                h = int(f.get("height") or 0)
+                if not h:
+                    if stream_url not in heights:
+                        heights[stream_url] = probe_stream_height(stream_url, src)
+                    h = heights[stream_url]
                 if 0 < h <= MAX_H:
                     fs.append((f, h))
             if not fs:
@@ -734,6 +751,9 @@ def process(c, rels):
         convert(src, full)
         src.unlink()
         meta = probe(full)
+        minimum_height = c.get("min_height")
+        if minimum_height is not None and not upgrade_height_verified(meta["height"], minimum_height):
+            raise RuntimeError(f"refusing replacement: downloaded {meta['height']}p is not above {minimum_height}p")
         base = f"{date}_{c['id']}_{slug(title)}"
         th = False
         try:
@@ -949,6 +969,9 @@ def main():
         q = c.get("q") or {}
         log(f"[{idx}/{len(cands)}] {c['date']} {c['title']} ({q.get('height')}p, from {c.get('account')})")
         try:
+            if c.get("replaces"):
+                c["min_height"] = max((x.get("height") or 0 for x in m["videos"]
+                                        if x["id"] in c["replaces"]), default=0)
             v = process(c, rels)
             for oid in c.get("replaces", []):
                 old = next((x for x in m["videos"] if x["id"] == oid), None)
@@ -984,7 +1007,7 @@ def main():
             try:
                 new = process({"id": v["id"], "title": v["title"], "date": v["date"],
                                "source": v["source"], "media": media, "account": v.get("account"),
-                               "q": quality}, rels)
+                               "q": quality, "min_height": v.get("height") or 0}, rels)
                 drop_assets(urls(v), urls(new), rels)
                 v.clear()
                 v.update(new)

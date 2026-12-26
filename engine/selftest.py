@@ -34,8 +34,9 @@ media = sync.media_urls(
     "https://www.febspot.com/video/3601595")
 check("media discovery ignores preview assets and keeps real streams",
       media == ["https://www.febspot.com/contents/videos/3601000/3601595/stream_1080p.mp4"])
-check("resolution is recovered from direct MP4 URLs",
-    sync.height_from_url("https://st86.febspot.com/videos/3633000/3633086/3633086_720p.mp4") == 720)
+check("equal or lower measured height cannot replace an existing copy",
+    not sync.upgrade_height_verified(432, 432) and not sync.upgrade_height_verified(360, 432)
+    and sync.upgrade_height_verified(720, 432))
 
 class FakeYDL:
     def __init__(self, params):
@@ -49,13 +50,15 @@ class FakeYDL:
 
     def extract_info(self, url, download=False):
         seen_sources.append(url)
-        height = 360 if url.endswith("page") else 720 if url.endswith("720p.mp4") else 1080
-        return {"duration": 1200, "formats": [{"vcodec": "h264", "height": height,
+        return {"duration": 1200, "formats": [{"vcodec": "h264", "height": None,
                                                   "tbr": 1000, "url": url}]}
 
 
 seen_sources = []
 original_ytdlp = sync.yt_dlp.YoutubeDL
+original_stream_probe = sync.probe_stream_height
+sync.probe_stream_height = lambda url, ref: (360 if url.endswith("page") else
+                                             720 if url.endswith("720p.mp4") else 1080)
 sync.yt_dlp.YoutubeDL = FakeYDL
 try:
     best = sync.probe_quality("https://example.test/page", [
@@ -64,6 +67,7 @@ try:
     ])
 finally:
     sync.yt_dlp.YoutubeDL = original_ytdlp
+    sync.probe_stream_height = original_stream_probe
 check("quality probe scans every stream and keeps the highest", best["height"] == 1080 and
       best["source"].endswith("1080p.mp4") and len(seen_sources) == 3)
 check("previously duplicate channel copies remain eligible for rescanning",
