@@ -246,6 +246,7 @@ def select(m, cands):
             for c in others:
                 dups[c["id"]] = c["source"]
             if win:
+                dups.pop(win["id"], None)
                 if ex:
                     win["replaces"] = [v["id"] for v in ex]
                 if others:
@@ -419,7 +420,9 @@ def height_from_url(url):
 
 def probe_quality(src, media):
     """Best quality (<= MAX_H) the source offers right now: height, duration, bitrate."""
-    for s in [src] + list(media or [])[:2]:
+    best = {"height": 0, "duration": 0, "bitrate": 0, "source": None}
+    sources = list(dict.fromkeys([src] + list(media or [])))
+    for s in sources:
         try:
             with yt_dlp.YoutubeDL(yopts(headers={**HEADERS, "Referer": src}, noplaylist=True)) as y:
                 inf = y.extract_info(s, download=False)
@@ -434,10 +437,12 @@ def probe_quality(src, media):
                 continue
             h = max(height for _, height in fs)
             br = max((f.get("tbr") or 0) * 1000 for f, height in fs if height == h)
-            return {"height": h, "duration": float(inf.get("duration") or 0), "bitrate": br}
+            duration = float(inf.get("duration") or 0)
+            if (h, br, duration) > (best["height"], best["bitrate"], best["duration"]):
+                best = {"height": h, "duration": duration, "bitrate": br, "source": s}
         except Exception:
             continue
-    return {"height": 0, "duration": 0, "bitrate": 0}
+    return best
 
 
 def best_height(src, media):
@@ -602,9 +607,14 @@ FMT = f"bv*[height<=?{MAX_H}]+ba/b[height<=?{MAX_H}]/bv*+ba/b"
 
 def download(c, d):
     last = None
-    pairs = [(s, c["source"]) for s in [c["source"]] + list(c.get("media") or [])[:6]]
-    for a in c.get("alternates", []):
-        pairs += [(s, a["source"]) for s in [a["source"]] + list(a.get("media") or [])[:3]]
+    pairs = []
+    for item in [c] + c.get("alternates", []):
+        preferred = (item.get("q") or {}).get("source")
+        sources = ([preferred] if preferred else []) + [item["source"]] + list(item.get("media") or [])
+        for source in sources:
+            pair = (source, item["source"])
+            if pair not in pairs:
+                pairs.append(pair)
     for src, ref in pairs:
         for p in d.glob("src.*"):
             p.unlink()
@@ -826,6 +836,13 @@ def wanted_title(title):
     return any(k in t for k in KEYWORDS)
 
 
+def should_scan(i, done, m):
+    if i in done or i in m["skipped"] or i in m["superseded"]:
+        return False
+    failed = m["failed"].get(i)
+    return not (failed and failed["count"] >= MAX_TRIES)
+
+
 def gather(item):
     url, list_title, acct = item
     info = page_info(url)
@@ -906,13 +923,7 @@ def main():
 
     done = {v["id"] for v in m["videos"]}
 
-    def want(i):
-        if i in done or i in m["skipped"] or i in m["duplicates"] or i in m["superseded"]:
-            return False
-        f = m["failed"].get(i)
-        return not (f and f["count"] >= MAX_TRIES)
-
-    todo = [(u, t, a) for u, (t, a) in links.items() if want(vid(u))]
+    todo = [(u, t, a) for u, (t, a) in links.items() if should_scan(vid(u), done, m)]
     log(f"{len(todo)} new video(s) to look at")
     results = []
     if todo:
@@ -963,13 +974,15 @@ def main():
         if out_of_time():
             break
         media = (page_info(v["source"]) or {}).get("media", [])
-        bh = best_height(v["source"], media)
+        quality = probe_quality(v["source"], media)
+        bh = quality["height"]
         v["qcheck"] = now_iso()
         if bh > (v.get("height") or 0) + 40:
             log(f"Upgrade: {v['title'][:60]} {v.get('height')}p -> {bh}p")
             try:
                 new = process({"id": v["id"], "title": v["title"], "date": v["date"],
-                               "source": v["source"], "media": media, "account": v.get("account")}, rels)
+                               "source": v["source"], "media": media, "account": v.get("account"),
+                               "q": quality}, rels)
                 drop_assets(urls(v), urls(new), rels)
                 v.clear()
                 v.update(new)

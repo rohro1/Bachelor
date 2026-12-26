@@ -30,6 +30,39 @@ check("media discovery ignores preview assets and keeps real streams",
 check("resolution is recovered from direct MP4 URLs",
     sync.height_from_url("https://st86.febspot.com/videos/3633000/3633086/3633086_720p.mp4") == 720)
 
+class FakeYDL:
+    def __init__(self, params):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        return False
+
+    def extract_info(self, url, download=False):
+        seen_sources.append(url)
+        height = 360 if url.endswith("page") else 720 if url.endswith("720p.mp4") else 1080
+        return {"duration": 1200, "formats": [{"vcodec": "h264", "height": height,
+                                                  "tbr": 1000, "url": url}]}
+
+
+seen_sources = []
+original_ytdlp = sync.yt_dlp.YoutubeDL
+sync.yt_dlp.YoutubeDL = FakeYDL
+try:
+    best = sync.probe_quality("https://example.test/page", [
+        "https://cdn.example.test/video_720p.mp4",
+        "https://cdn.example.test/video_1080p.mp4",
+    ])
+finally:
+    sync.yt_dlp.YoutubeDL = original_ytdlp
+check("quality probe scans every stream and keeps the highest", best["height"] == 1080 and
+      best["source"].endswith("1080p.mp4") and len(seen_sources) == 3)
+check("previously duplicate channel copies remain eligible for rescanning",
+      sync.should_scan("duplicate", set(), {"skipped": {}, "superseded": {},
+                         "duplicates": {"duplicate": "https://example.test/video"}, "failed": {}}))
+
 q = lambda h, d, b: {"height": h, "duration": d, "bitrate": b}
 T1 = "Bachelor Point | Season 05 | Chapters 17 Last | Episode 138 | King Shahapur Tv | Like Common | Share"
 T2 = "Bachelor Point | Season 05 | Chapters 16 | Episode 138 | King Shahapur Tv Natok"
