@@ -15,12 +15,19 @@ def check(name, cond):
 
 
 upgrade_list = {"videos": [
+    {"id": "ep138", "date": "2026-03-01", "height": 432,
+     "title": "Bachelor Point | Season 05 | Episode 138"},
+    {"id": "ep140", "date": "2026-03-01", "height": 432,
+     "title": "Bachelor Point | Season 05 | Episode 140"},
+    {"id": "ep139", "date": "2026-03-01", "height": 432,
+     "title": "Bachelor Point | Season 05 | Episode 139"},
     {"id": "old", "date": "2026-01-01", "height": 432, "qcheck": "2026-12-26T00:00:00+00:00"},
     {"id": "new", "date": "2026-02-01", "height": 720, "qcheck": "2026-12-26T00:00:00+00:00"},
     {"id": "full", "date": "2026-03-01", "height": 1080},
 ]}
 check("upgrade scan checks recently probed sub-1080p videos newest first",
-      [v["id"] for v in sync.upgrade_candidates(upgrade_list)] == ["new", "old"])
+    [v["id"] for v in sync.upgrade_candidates(upgrade_list)] ==
+    ["ep140", "ep139", "ep138", "new", "old"])
 media = sync.media_urls(
     '<video src="/contents/videos_screenshots/3601000/3601595/preview_720p.mp4"></video>'
     '<source src="/contents/videos/3601000/3601595/stream_1080p.mp4">',

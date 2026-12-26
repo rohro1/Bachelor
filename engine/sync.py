@@ -38,7 +38,6 @@ MAX_ASSETS = 900
 MAX_TRIES = 3
 T0 = time.monotonic()
 NEXT_WORDS = {"next", "next »", "next ›", "»", "›", ">", "more", "load more", "show more"}
-_last_deploy = [None]
 ACTIVITY = []
 
 
@@ -496,13 +495,10 @@ def commit(msg):
     log("WARNING: could not push the library file; it will be retried on the next commit")
 
 
-def deploy_now(force=False):
+def deploy_now():
     if not os.environ.get("GITHUB_REPOSITORY"):
         return
-    if not force and _last_deploy[0] and time.monotonic() - _last_deploy[0] < 1800:
-        return
     subprocess.run(["gh", "workflow", "run", "pages.yml", "-R", REPO], capture_output=True)
-    _last_deploy[0] = time.monotonic()
 
 
 # ------------------------------------------------------------------ GitHub releases
@@ -824,8 +820,14 @@ def add_variants(v, rels):
 
 
 def upgrade_candidates(m):
+    def order(v):
+        episode = episode_key(v.get("title")) or ""
+        match = re.search(r"\|s(\d+)\|e(\d+)$", episode)
+        season, number = (int(match[1]), int(match[2])) if match else (0, 0)
+        return (v.get("date") or "", season, number, v["id"])
+
     return sorted((v for v in m["videos"] if (v.get("height") or 0) < UPGRADE_TARGET_H),
-                  key=lambda v: (v.get("date") or "", v["id"]), reverse=True)
+                  key=order, reverse=True)
 
 
 # ------------------------------------------------------------------ main flow
@@ -900,14 +902,14 @@ def main():
     assign(m)
     save(m, channels)
     commit("Organize library into series")
-    deploy_now(True)
+    deploy_now()
 
     n = backfill_thumbs(m)
     if n:
         log(f"Built {n} thumbnail(s)")
         save(m, channels)
         commit(f"Thumbnails ({n})")
-        deploy_now(True)
+        deploy_now()
 
     links = {}
     for ch in channels:                      # channel order = tie-break order
@@ -1017,7 +1019,7 @@ def main():
     assign(m)
     save(m, channels)
     commit("Daily check")
-    deploy_now(True)
+    deploy_now()
     log(f"Done: {processed} changes, {failed} failed, {remaining} remaining")
     out = os.environ.get("GITHUB_OUTPUT")
     if out:
