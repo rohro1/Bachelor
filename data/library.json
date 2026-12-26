@@ -69,24 +69,24 @@
    "ep": 139
   },
   {
-   "id": "f093721593ab",
-   "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 138 | King Shahapur Tv",
-   "date": "2026-11-27",
-   "source": "https://www.febspot.com/video/3633086",
-   "account": null,
+   "id": "0f1911298b4e",
+   "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 138 | King Shahapur Tv | Like Common | Share",
+   "date": "2026-11-28",
+   "source": "https://www.febspot.com/video/3633892",
+   "account": "shakil23",
    "duration": 1283,
    "height": 432,
    "size": 148065875,
    "parts": [
     {
-     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-27_f093721593ab_bachelor-point-season-05-chapters-17-last-episode.mp4",
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-28_0f1911298b4e_bachelor-point-season-05-chapters-17-last-episode.mp4",
      "size": 148065875,
      "duration": 1283
     }
    ],
    "variants": [],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:09:51+00:00",
+   "qcheck": "2026-12-26T20:33:09+00:00",
    "series": "s5",
    "ep": 138
   },
@@ -4032,7 +4032,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-26T20:27:35+00:00",
+ "updated": "2026-12-26T20:33:10+00:00",
  "checked": "2026-12-26T20:03:32+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
@@ -4082,6 +4082,20 @@
    ],
    "variants": [],
    "at": "2026-12-26T20:27:35+00:00"
+  },
+  "f093721593ab": {
+   "replaced_by": "0f1911298b4e",
+   "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 138 | King Shahapur Tv",
+   "source": "https://www.febspot.com/video/3633086",
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-27_f093721593ab_bachelor-point-season-05-chapters-17-last-episode.mp4",
+     "size": 148065875,
+     "duration": 1283
+    }
+   ],
+   "variants": [],
+   "at": "2026-12-26T20:33:09+00:00"
   }
  },
  "channels": [
