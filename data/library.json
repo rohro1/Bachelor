@@ -51,20 +51,22 @@
    "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 138 | King Shahapur Tv",
    "date": "2026-11-27",
    "source": "https://www.febspot.com/video/3633086",
+   "account": null,
    "duration": 1283,
    "height": 432,
    "size": 148065875,
    "parts": [
     {
-     "url": "https://github.com/rohro1/febvault/releases/download/archive-2026/2026-11-27_f093721593ab_bachelor-point-season-05-chapters-17-last-episode.mp4",
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-27_f093721593ab_bachelor-point-season-05-chapters-17-last-episode.mp4",
      "size": 148065875,
      "duration": 1283
     }
    ],
-   "series": "s5",
-   "ep": 138,
+   "variants": [],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:01:36+00:00"
+   "qcheck": "2026-12-26T20:09:51+00:00",
+   "series": "s5",
+   "ep": 138
   },
   {
    "id": "ee990f49258c",
@@ -4026,7 +4028,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-26T20:04:53+00:00",
+ "updated": "2026-12-26T20:09:51+00:00",
  "checked": "2026-12-26T20:03:32+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
