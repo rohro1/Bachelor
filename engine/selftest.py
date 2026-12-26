@@ -27,6 +27,8 @@ media = sync.media_urls(
     "https://www.febspot.com/video/3601595")
 check("media discovery ignores preview assets and keeps real streams",
       media == ["https://www.febspot.com/contents/videos/3601000/3601595/stream_1080p.mp4"])
+check("resolution is recovered from direct MP4 URLs",
+    sync.height_from_url("https://st86.febspot.com/videos/3633000/3633086/3633086_720p.mp4") == 720)
 
 q = lambda h, d, b: {"height": h, "duration": d, "bitrate": b}
 T1 = "Bachelor Point | Season 05 | Chapters 17 Last | Episode 138 | King Shahapur Tv | Like Common | Share"

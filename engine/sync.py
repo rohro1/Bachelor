@@ -412,20 +412,28 @@ def page_info(url):
     return {"title": title, "date": parse_date(raw), "media": media_urls(html, url), "html": html}
 
 
+def height_from_url(url):
+    match = re.search(r"(?<!\d)(\d{3,4})p(?:\D|$)", urlparse(url or "").path, re.I)
+    return int(match[1]) if match else 0
+
+
 def probe_quality(src, media):
     """Best quality (<= MAX_H) the source offers right now: height, duration, bitrate."""
     for s in [src] + list(media or [])[:2]:
         try:
             with yt_dlp.YoutubeDL(yopts(headers={**HEADERS, "Referer": src}, noplaylist=True)) as y:
                 inf = y.extract_info(s, download=False)
-            fs = [f for f in (inf.get("formats") or []) if f.get("vcodec") != "none"
-                  and 0 < (f.get("height") or 0) <= MAX_H]
-            if not fs and 0 < (inf.get("height") or 0) <= MAX_H:
-                fs = [inf]
+            fs = []
+            for f in inf.get("formats") or [inf]:
+                if f.get("vcodec") == "none":
+                    continue
+                h = int(f.get("height") or 0) or height_from_url(f.get("url") or s)
+                if 0 < h <= MAX_H:
+                    fs.append((f, h))
             if not fs:
                 continue
-            h = max(f.get("height") or 0 for f in fs)
-            br = max((f.get("tbr") or 0) * 1000 for f in fs if (f.get("height") or 0) == h)
+            h = max(height for _, height in fs)
+            br = max((f.get("tbr") or 0) * 1000 for f, height in fs if height == h)
             return {"height": h, "duration": float(inf.get("duration") or 0), "bitrate": br}
         except Exception:
             continue
