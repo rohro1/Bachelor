@@ -47,6 +47,28 @@
    "ep": 140
   },
   {
+   "id": "82ec603f16ed",
+   "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 137 | King Shahapur Tv | Like Common | Share",
+   "date": "2026-11-28",
+   "source": "https://www.febspot.com/video/3633890",
+   "account": "shakil23",
+   "duration": 1143,
+   "height": 432,
+   "size": 133489108,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-28_82ec603f16ed_bachelor-point-season-05-chapters-17-last-episode.mp4",
+     "size": 133489108,
+     "duration": 1143
+    }
+   ],
+   "variants": [],
+   "thumb": 1,
+   "qcheck": "2026-12-26T20:34:29+00:00",
+   "series": "s5",
+   "ep": 137
+  },
+  {
    "id": "541c1a418d55",
    "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 139 | King Shahapur Tv | Like Common | Share",
    "date": "2026-11-28",
@@ -131,26 +153,6 @@
    "ep": 135,
    "thumb": 1,
    "qcheck": "2026-12-26T20:01:45+00:00"
-  },
-  {
-   "id": "867e9c343ad8",
-   "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 137 | King Shahapur Tv",
-   "date": "2026-11-27",
-   "source": "https://www.febspot.com/video/3633083",
-   "duration": 1143,
-   "height": 432,
-   "size": 133489108,
-   "parts": [
-    {
-     "url": "https://github.com/rohro1/febvault/releases/download/archive-2026/2026-11-27_867e9c343ad8_bachelor-point-season-05-chapters-17-last-episode.mp4",
-     "size": 133489108,
-     "duration": 1143
-    }
-   ],
-   "series": "s5",
-   "ep": 137,
-   "thumb": 1,
-   "qcheck": "2026-12-26T20:01:48+00:00"
   },
   {
    "id": "d75f907e22c7",
@@ -4032,7 +4034,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2026-12-26T20:33:10+00:00",
+ "updated": "2026-12-26T20:34:29+00:00",
  "checked": "2026-12-26T20:03:32+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
@@ -4096,6 +4098,20 @@
    ],
    "variants": [],
    "at": "2026-12-26T20:33:09+00:00"
+  },
+  "867e9c343ad8": {
+   "replaced_by": "82ec603f16ed",
+   "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 137 | King Shahapur Tv",
+   "source": "https://www.febspot.com/video/3633083",
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/febvault/releases/download/archive-2026/2026-11-27_867e9c343ad8_bachelor-point-season-05-chapters-17-last-episode.mp4",
+     "size": 133489108,
+     "duration": 1143
+    }
+   ],
+   "variants": [],
+   "at": "2026-12-26T20:34:29+00:00"
   }
  },
  "channels": [
