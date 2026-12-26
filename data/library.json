@@ -4033,8 +4033,15 @@
   "07df57edfcb7": "https://www.febspot.com/video/3308268",
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
- "failed": {},
- "updated": "2026-12-26T20:37:30+00:00",
+ "failed": {
+  "7d418c78fea6": {
+   "count": 1,
+   "error": "refusing replacement: downloaded 432p is not above 432p",
+   "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 136| King Shahapur Tv | Like Common | Share",
+   "source": "https://www.febspot.com/video/3633884"
+  }
+ },
+ "updated": "2026-12-26T20:38:34+00:00",
  "checked": "2026-12-26T20:03:32+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
