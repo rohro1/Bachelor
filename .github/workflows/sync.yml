@@ -1,7 +1,7 @@
 name: Sync videos
 on:
   schedule:
-    - cron: "23 */6 * * *"
+    - cron: "23 9 * * *"
   push:
     branches: [main]
     paths:
@@ -38,11 +38,12 @@ jobs:
       CHANNEL_URLS: ${{ vars.CHANNEL_URLS }}
       CHANNEL_URL: ${{ vars.CHANNEL_URL }}
       TITLE_KEYWORDS: ${{ vars.TITLE_KEYWORDS }}
+      IMPORT_ALL: ${{ vars.IMPORT_ALL }}
       SINCE_DATE: ${{ vars.SINCE_DATE }}
       TIME_BUDGET_MIN: ${{ vars.TIME_BUDGET_MIN }}
       DURATION_TOLERANCE: ${{ vars.DURATION_TOLERANCE }}
-      MAX_HEIGHT: ${{ vars.MAX_HEIGHT || '1080' }}
-      RENDITIONS: ${{ vars.RENDITIONS || '720,480' }}
+      MAX_HEIGHT: ${{ vars.MAX_HEIGHT || '4320' }}
+      RENDITIONS: ${{ vars.RENDITIONS || '0' }}
       RETRY_FAILED: ${{ inputs.retry_failed && '1' || '0' }}
       FEBSPOT_ONLY: "1"
     steps:
@@ -64,14 +65,15 @@ jobs:
           git config user.name "bachelor[bot]"
           git config user.email "bachelor-bot@users.noreply.github.com"
       - name: Self-test
-        continue-on-error: true
+        id: selftest
         run: python engine/selftest.py
       - name: Sync
         id: sync
+        if: steps.selftest.outcome == 'success'
         continue-on-error: true
         run: python engine/febspot_only.py ${{ inputs.doctor && '--doctor' || '' }}
       - name: Save updated library
-        if: always()
+        if: always() && steps.selftest.outcome == 'success'
         run: |
           git add data series.txt channels.txt || true
           git diff --cached --quiet || git commit -q -m "Update Bachelor video library"

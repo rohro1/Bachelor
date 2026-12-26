@@ -28,8 +28,8 @@ VIDEO_RE = re.compile(os.environ.get("VIDEO_URL_REGEX") or
 BUDGET = float(os.environ.get("TIME_BUDGET_MIN") or 290) * 60
 REPO = os.environ.get("GITHUB_REPOSITORY", "rohro1/Bachelor")
 RETRY_FAILED = os.environ.get("RETRY_FAILED") == "1"
-MAX_H = int(os.environ.get("MAX_HEIGHT") or 1080)
-RENDITIONS = sorted({int(x) for x in re.findall(r"\d+", os.environ.get("RENDITIONS") or "720,480")
+MAX_H = int(os.environ.get("MAX_HEIGHT") or 4320)
+RENDITIONS = sorted({int(x) for x in re.findall(r"\d+", os.environ.get("RENDITIONS") or "0")
                      if int(x) > 0}, reverse=True)
 TOL = float(os.environ.get("DURATION_TOLERANCE") or 0.04)
 PART_LIMIT = 1_900_000_000
