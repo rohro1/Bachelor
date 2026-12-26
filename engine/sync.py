@@ -29,6 +29,7 @@ BUDGET = float(os.environ.get("TIME_BUDGET_MIN") or 290) * 60
 REPO = os.environ.get("GITHUB_REPOSITORY", "rohro1/Bachelor")
 RETRY_FAILED = os.environ.get("RETRY_FAILED") == "1"
 MAX_H = int(os.environ.get("MAX_HEIGHT") or 4320)
+UPGRADE_TARGET_H = 1080
 RENDITIONS = sorted({int(x) for x in re.findall(r"\d+", os.environ.get("RENDITIONS") or "0")
                      if int(x) > 0}, reverse=True)
 TOL = float(os.environ.get("DURATION_TOLERANCE") or 0.04)
@@ -367,6 +368,9 @@ def media_urls(html, base):
         if not u or u.startswith(("data:", "blob:", "javascript:")):
             return
         u = urljoin(base, u)
+        path = urlparse(u).path.casefold()
+        if "/videos_screenshots/" in path or re.search(r"(?:^|[/_.-])preview(?:[_./-]|$)", path):
+            return
         if u.startswith("http") and u not in out:
             out.append(u)
 
@@ -801,19 +805,9 @@ def add_variants(v, rels):
         shutil.rmtree(d, ignore_errors=True)
 
 
-def due(v):
-    q = v.get("qcheck")
-    if not q:
-        return True
-    try:
-        age = (dt.date.today() - dt.date.fromisoformat(v["date"])).days
-    except Exception:
-        age = 999
-    gap = 18 if age < 14 else 70 if age < 90 else 160
-    try:
-        return (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(q)).total_seconds() / 3600 >= gap
-    except ValueError:
-        return True
+def upgrade_candidates(m):
+    return sorted((v for v in m["videos"] if (v.get("height") or 0) < UPGRADE_TARGET_H),
+                  key=lambda v: (v.get("date") or "", v["id"]), reverse=True)
 
 
 # ------------------------------------------------------------------ main flow
@@ -956,13 +950,10 @@ def main():
             f.update(count=f["count"] + 1, error=str(e)[:300], title=c["title"], source=c["source"])
             save(m, channels)
 
-    ups = 0     # same-source upgrades: re-check lower-quality videos and replace when a better file appears
-    for v in sorted(m["videos"], key=lambda x: x.get("date") or "", reverse=True):
-        if out_of_time() or ups >= 25:
+    # Re-probe every sub-1080p source on each run, newest first.
+    for v in upgrade_candidates(m):
+        if out_of_time():
             break
-        if (v.get("height") or 0) >= MAX_H or not due(v):
-            continue
-        ups += 1
         media = (page_info(v["source"]) or {}).get("media", [])
         bh = best_height(v["source"], media)
         v["qcheck"] = now_iso()
