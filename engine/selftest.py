@@ -50,7 +50,8 @@ class FakeYDL:
 
     def extract_info(self, url, download=False):
         seen_sources.append(url)
-        return {"duration": 1200, "formats": [{"vcodec": "h264", "height": None,
+        height = 720 if url.endswith("720p.mp4") else 1080 if url.endswith("1080p.mp4") else None
+        return {"duration": 1200, "formats": [{"vcodec": "h264", "height": height,
                                                   "tbr": 1000, "url": url}]}
 
 
@@ -58,18 +59,24 @@ seen_sources = []
 original_ytdlp = sync.yt_dlp.YoutubeDL
 original_stream_probe = sync.probe_stream_height
 sync.probe_stream_height = lambda url, ref: (360 if url.endswith("page") else
-                                             720 if url.endswith("720p.mp4") else 1080)
+                                             432 if url.endswith("720p.mp4") else 1080)
 sync.yt_dlp.YoutubeDL = FakeYDL
 try:
     best = sync.probe_quality("https://example.test/page", [
         "https://cdn.example.test/video_720p.mp4",
         "https://cdn.example.test/video_1080p.mp4",
     ])
+    scan_count = len(seen_sources)
+    seen_sources.clear()
+    mislabeled = sync.probe_quality("https://example.test/page", [
+        "https://cdn.example.test/video_720p.mp4",
+    ])
 finally:
     sync.yt_dlp.YoutubeDL = original_ytdlp
     sync.probe_stream_height = original_stream_probe
 check("quality probe scans every stream and keeps the highest", best["height"] == 1080 and
-      best["source"].endswith("1080p.mp4") and len(seen_sources) == 3)
+      best["source"].endswith("1080p.mp4") and scan_count == 3)
+check("actual dimensions override a misleading 720p format label", mislabeled["height"] == 432)
 check("previously duplicate channel copies remain eligible for rescanning",
       sync.should_scan("duplicate", set(), {"skipped": {}, "superseded": {},
                          "duplicates": {"duplicate": "https://example.test/video"}, "failed": {}}))

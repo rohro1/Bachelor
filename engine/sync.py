@@ -428,6 +428,10 @@ def upgrade_height_verified(actual, current):
     return actual > current
 
 
+class QualityNotImproved(RuntimeError):
+    pass
+
+
 def probe_quality(src, media):
     """Best quality (<= MAX_H) the source offers right now: height, duration, bitrate."""
     best = {"height": 0, "duration": 0, "bitrate": 0, "source": None}
@@ -442,11 +446,9 @@ def probe_quality(src, media):
                 if f.get("vcodec") == "none":
                     continue
                 stream_url = f.get("url") or s
-                h = int(f.get("height") or 0)
-                if not h:
-                    if stream_url not in heights:
-                        heights[stream_url] = probe_stream_height(stream_url, src)
-                    h = heights[stream_url]
+                if stream_url not in heights:
+                    heights[stream_url] = probe_stream_height(stream_url, src)
+                h = heights[stream_url] or int(f.get("height") or 0)
                 if 0 < h <= MAX_H:
                     fs.append((f, h))
             if not fs:
@@ -753,7 +755,8 @@ def process(c, rels):
         meta = probe(full)
         minimum_height = c.get("min_height")
         if minimum_height is not None and not upgrade_height_verified(meta["height"], minimum_height):
-            raise RuntimeError(f"refusing replacement: downloaded {meta['height']}p is not above {minimum_height}p")
+            raise QualityNotImproved(
+                f"downloaded {meta['height']}p is not above existing {minimum_height}p")
         base = f"{date}_{c['id']}_{slug(title)}"
         th = False
         try:
@@ -840,14 +843,15 @@ def add_variants(v, rels):
 
 
 def upgrade_candidates(m):
-    def order(v):
-        episode = episode_key(v.get("title")) or ""
-        match = re.search(r"\|s(\d+)\|e(\d+)$", episode)
-        season, number = (int(match[1]), int(match[2])) if match else (0, 0)
-        return (v.get("date") or "", season, number, v["id"])
-
     return sorted((v for v in m["videos"] if (v.get("height") or 0) < UPGRADE_TARGET_H),
-                  key=order, reverse=True)
+                  key=video_order, reverse=True)
+
+
+def video_order(v):
+    episode = episode_key(v.get("title")) or ""
+    match = re.search(r"\|s(\d+)\|e(\d+)$", episode)
+    season, number = (int(match[1]), int(match[2])) if match else (0, 0)
+    return (v.get("date") or "", season, number, v["id"])
 
 
 # ------------------------------------------------------------------ main flow
@@ -958,7 +962,7 @@ def main():
         elif r[0] == "ok":
             cands.append(r[1])
     cands = select(m, cands)
-    cands.sort(key=lambda c: c["date"] or "", reverse=True)
+    cands.sort(key=video_order, reverse=True)
     log(f"{len(cands)} to download")
 
     processed, failed = 0, 0
@@ -987,6 +991,11 @@ def main():
             save(m, channels)
             commit(f"Add {v['date']} {v['title'][:60]}")
             deploy_now()
+        except QualityNotImproved as e:
+            log(f"  kept existing copy: {e}")
+            m["duplicates"][c["id"]] = c["source"]
+            m["failed"].pop(c["id"], None)
+            save(m, channels)
         except Exception as e:
             failed += 1
             traceback.print_exc()
@@ -1016,6 +1025,8 @@ def main():
                 save(m, channels)
                 commit(f"Upgrade quality {v['date']} {v['title'][:50]}")
                 deploy_now()
+            except QualityNotImproved as e:
+                log(f"  kept existing copy: {e}")
             except Exception:
                 traceback.print_exc()
         save(m, channels)
