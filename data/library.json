@@ -3,9 +3,9 @@
  "videos": [],
  "skipped": {},
  "failed": {},
- "updated": "2027-01-01T23:22:26+00:00",
+ "updated": "2027-01-01T23:30:33+00:00",
  "checked": "2027-01-01T22:10:28+00:00",
- "serieshash": "4eb0c486ad0bc900343d07561475e4a975a34b2b",
+ "serieshash": "f5235f75f13bd9d0d7b1f0b9fb47a52f344dbfbc",
  "series": [
   {
    "id": "s1",
@@ -22,12 +22,20 @@
   {
    "id": "s4",
    "name": "Season 4"
+  },
+  {
+   "id": "s5",
+   "name": "Season 5"
   }
  ],
  "hide": [],
  "duplicates": {},
  "superseded": {},
  "channels": [
-  "https://www.youtube.com/@dhrubatv"
+  "https://www.youtube.com/@boomfilmsofficial",
+  "https://www.youtube.com/@dhrubatv",
+  "https://www.febspot.com/md-shaifuddin/",
+  "https://www.febspot.com/shakil23/",
+  "https://www.febspot.com/9bce8daa6444c292bf733a8dc76968b5/"
  ]
 }
