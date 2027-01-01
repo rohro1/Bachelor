@@ -3,42 +3,31 @@
  "videos": [],
  "skipped": {},
  "failed": {},
- "updated": "2027-01-01T21:40:26+00:00",
+ "updated": "2027-01-01T22:10:24+00:00",
  "checked": "2027-01-01T17:49:55+00:00",
- "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
+ "serieshash": "4eb0c486ad0bc900343d07561475e4a975a34b2b",
  "series": [
   {
    "id": "s1",
-   "name": "Bachelor Point - Season 1"
+   "name": "Season 1"
   },
   {
    "id": "s2",
-   "name": "Bachelor Point - Season 2"
+   "name": "Season 2"
   },
   {
    "id": "s3",
-   "name": "Bachelor Point - Season 3"
+   "name": "Season 3"
   },
   {
    "id": "s4",
-   "name": "Bachelor Point - Season 4"
-  },
-  {
-   "id": "s5",
-   "name": "Bachelor Point - Season 5"
+   "name": "Season 4"
   }
  ],
- "hide": [
-  "king shahapur",
-  "like common",
-  "natok",
-  "=share"
- ],
+ "hide": [],
  "duplicates": {},
  "superseded": {},
  "channels": [
-  "https://www.febspot.com/md-shaifuddin/",
-  "https://www.febspot.com/shakil23/",
-  "https://www.febspot.com/9bce8daa6444c292bf733a8dc76968b5/"
+  "https://www.youtube.com/@dhrubatv"
  ]
 }
