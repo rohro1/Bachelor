@@ -1,1 +1,15 @@
-
+01-01 20:25:22 WARNING: library push/rebase failed: cts manually, mark them as resolved with
+hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+hint: You can instead skip this commit: run "git rebase --skip".
+hint: To abort and get back to the state before "git rebase", run "git rebase --abor
+01-01 20:25:24 md-shaifuddin: 52 video(s)
+01-01 20:25:25 shakil23: 22 video(s)
+01-01 20:25:27 9bce8daa6444c292bf733a8dc76968b5: 57 video(s)
+01-01 20:25:27 131 unique video link(s) across 3 channel(s)
+01-01 20:25:27 5 new video(s) to look at
+01-01 20:25:35 3 to download
+01-01 20:25:35 [1/3] 2026-11-28 Bachelor Point | Season 05 | Chapters 17 Last | Episode 136| King Shahapur Tv | Like Common | Share (432p, from shakil23)
+01-01 20:25:57   remux (no quality loss)
+01-01 20:26:03   uploading 2026-11-28_7d418c78fea6_bachelor-point-season-05-chapters-17-last-episode.mp4 (168 MB) -> archive-2026
+01-01 20:26:11   replacing the 432p copy with 432p
+01-01 20:26:11   could not delete old asset 2026-11-27_ee990f49258c_bachelor-point-season-05-chapters-17-last-episode.mp4: gh failed: asset 2026-11-27_ee990f49258c_bachelor-point-season-05-chapters-17-last-episode.mp4 not found in release arch
