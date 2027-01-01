@@ -607,6 +607,69 @@ def fix_series_classification(m):
                 print(f"  [fix_series] corrected ep {v.get('ep')} -> s5 (was {v.get('series')})")
 
 
+
+
+def yt_scan_channel(channel_url):
+    """Enumerate a YouTube channel with flat-playlist, filter to Bachelor Point S1-4."""
+    opts = {
+        "quiet": True,
+        "no_warnings": True,
+        "extract_flat": "in_playlist",
+        "skip_download": True,
+        "ignoreerrors": True,
+    }
+    try:
+        with yt_dlp.YoutubeDL(opts) as y:
+            info = y.extract_info(channel_url, download=False)
+    except Exception as e:
+        log(f"yt_scan_channel error for {channel_url}: {e}")
+        return []
+
+    entries = info.get("entries") or []
+    found = []
+    for entry in entries:
+        vid_id = entry.get("id") or ""
+        title = entry.get("title") or ""
+        if not vid_id or not title:
+            continue
+        t = title.lower()
+        if "bachelor point" not in t:
+            continue
+        # Detect season 1-4 with flexible patterns
+        season_num = None
+        for pat in (r"season\s*0?([1-4])\b", r"\bs0?([1-4])\s*e\d+", r"\bs0?([1-4])\b"):
+            mm = re.search(pat, t)
+            if mm:
+                season_num = mm.group(1)
+                break
+        if not season_num:
+            continue
+        season = f"s{season_num}"
+        # Try to extract episode number for ep field
+        ep = 0
+        for pat in (r"episode\s*0*(\d+)", r"\bep\s*0*(\d+)", r"\be0*(\d+)",
+                    r"s0?\d+\s*e0*(\d+)"):
+            em = re.search(pat, t)
+            if em:
+                ep = int(em.group(1))
+                break
+        url = entry.get("url") or f"https://www.youtube.com/watch?v={vid_id}"
+        found.append({
+            "url": url,
+            "id": vid_id,
+            "title": title,
+            "ep": ep,
+            "series": season,
+            "date": entry.get("upload_date") or "",
+            "duration": entry.get("duration") or 0,
+            "height": 0,
+            "size": 0,
+            "source": url,
+            "account": channel_url,
+        })
+    log(f"yt_scan_channel: {channel_url} -> {len(found)} Bachelor Point S1-4 videos")
+    return found
+
 def save(m, channels=None):
     dedupe_by_content(m)
     m["videos"].sort(key=lambda v: (v.get("date") or "", v["id"]), reverse=True)

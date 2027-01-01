@@ -50,6 +50,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - name: Connect Cloudflare WARP
+        run: |
+          curl -fsSL https://pkg.cloudflareclient.com/pubkey.gpg \
+            | sudo gpg --yes --dearmor -o /usr/share/keyrings/cloudflare-warp-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/cloudflare-warp-archive-keyring.gpg] \
+            https://pkg.cloudflareclient.com/ $(lsb_release -cs) main" \
+            | sudo tee /etc/apt/sources.list.d/cloudflare-client.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cloudflare-warp || { echo "WARP install failed"; exit 0; }
+          warp-cli --accept-tos registration new || true
+          warp-cli --accept-tos connect || true
+          sleep 5
+          echo "Egress IP:"; curl -s https://www.cloudflare.com/cdn-cgi/trace | grep '^ip=' || true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
