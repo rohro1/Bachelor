@@ -609,22 +609,21 @@ def fix_series_classification(m):
 
 
 
+
 def yt_scan_channel(channel_url):
-    """Enumerate a YouTube channel with flat-playlist, filter to Bachelor Point S1-4."""
+    url = channel_url.rstrip("/")
+    if "/@" in url and not url.endswith("/videos"):
+        url += "/videos"
     opts = {
-        "quiet": True,
-        "no_warnings": True,
-        "extract_flat": "in_playlist",
-        "skip_download": True,
-        "ignoreerrors": True,
+        "quiet": True, "no_warnings": True,
+        "extract_flat": True, "skip_download": True, "ignoreerrors": True,
     }
     try:
         with yt_dlp.YoutubeDL(opts) as y:
-            info = y.extract_info(channel_url, download=False)
+            info = y.extract_info(url, download=False)
     except Exception as e:
         log(f"yt_scan_channel error for {channel_url}: {e}")
         return []
-
     entries = info.get("entries") or []
     found = []
     for entry in entries:
@@ -633,42 +632,46 @@ def yt_scan_channel(channel_url):
         if not vid_id or not title:
             continue
         t = title.lower()
-        if "bachelor point" not in t:
+        if not ("bachelor point" in t or "bachelorpoint" in t or "ব্যাচেলর" in title):
             continue
-        # Detect season 1-4 with flexible patterns
-        season_num = None
-        for pat in (r"season\s*0?([1-4])\b", r"\bs0?([1-4])\s*e\d+", r"\bs0?([1-4])\b"):
+        season = None
+        for pat in (r"season\s*[-\u2013]?\s*0?([1-4])\b", r"\bs0?([1-4])\s*e\d+", r"\bs0?([1-4])\b"):
             mm = re.search(pat, t)
             if mm:
-                season_num = mm.group(1)
+                season = f"s{mm.group(1)}"
                 break
-        if not season_num:
+        if not season:
             continue
-        season = f"s{season_num}"
-        # Try to extract episode number for ep field
         ep = 0
-        for pat in (r"episode\s*0*(\d+)", r"\bep\s*0*(\d+)", r"\be0*(\d+)",
-                    r"s0?\d+\s*e0*(\d+)"):
+        for pat in (r"episode\s*[-\u2013]?\s*0*(\d+)", r"\bep\s*[-\u2013]?\s*0*(\d+)",
+                    r"\be0*(\d+)", r"s0?\d+[\s\-\u2013]*e0*(\d+)"):
             em = re.search(pat, t)
             if em:
                 ep = int(em.group(1))
                 break
-        url = entry.get("url") or f"https://www.youtube.com/watch?v={vid_id}"
+        src = entry.get("url") or f"https://www.youtube.com/watch?v={vid_id}"
         found.append({
-            "url": url,
-            "id": vid_id,
-            "title": title,
-            "ep": ep,
-            "series": season,
+            "url": src, "id": vid_id, "title": title, "ep": ep, "series": season,
             "date": entry.get("upload_date") or "",
             "duration": entry.get("duration") or 0,
-            "height": 0,
-            "size": 0,
-            "source": url,
-            "account": channel_url,
+            "height": 0, "size": 0, "source": src, "account": channel_url,
         })
     log(f"yt_scan_channel: {channel_url} -> {len(found)} Bachelor Point S1-4 videos")
     return found
+
+
+
+_orig_crawl = crawl
+
+def crawl(channel):
+    if isinstance(channel, str) and ("youtube.com" in channel.lower() or "youtu.be" in channel.lower()):
+        out = {}
+        for c in yt_scan_channel(channel):
+            out[c["source"]] = c.get("title") or ""
+        return out
+    return _orig_crawl(channel)
+
+
 
 def save(m, channels=None):
     dedupe_by_content(m)
