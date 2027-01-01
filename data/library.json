@@ -135,6 +135,26 @@
    "ep": 138
   },
   {
+   "id": "9a082cb730d2",
+   "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 135 | King Shahapur Tv",
+   "date": "2026-11-27",
+   "source": "https://www.febspot.com/video/3633081",
+   "duration": 1433,
+   "height": 432,
+   "size": 167571314,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/febvault/releases/download/archive-2026/2026-11-27_9a082cb730d2_bachelor-point-season-05-chapters-17-last-episode.mp4",
+     "size": 167571314,
+     "duration": 1433
+    }
+   ],
+   "series": "s5",
+   "ep": 135,
+   "thumb": 1,
+   "qcheck": "2026-12-26T20:52:42+00:00"
+  },
+  {
    "id": "d75f907e22c7",
    "title": "EPISODE 134 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome | Boom Films 2",
    "date": "2026-11-16",
@@ -761,6 +781,50 @@
    "qcheck": "2026-12-26T19:20:14+00:00",
    "series": "other",
    "ep": 122
+  },
+  {
+   "id": "43bccd99f3f7",
+   "title": "Bachelor Point | Season 05 | Chapters 16 | Episode 127 | King Shahapur Tv Natok",
+   "date": "2026-11-01",
+   "source": "https://www.febspot.com/video/3602190",
+   "duration": 1282,
+   "height": 1080,
+   "size": 271888965,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/febvault/releases/download/archive-2026/2026-11-01_43bccd99f3f7_bachelor-point-season-05-chapters-16-episode-127-k.mp4",
+     "size": 271888965,
+     "duration": 1282
+    }
+   ],
+   "series": "s5",
+   "ep": 127,
+   "thumb": 1,
+   "variants": [
+    {
+     "height": 720,
+     "size": 147949936,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/febvault/releases/download/archive-2026/2026-11-01_43bccd99f3f7_bachelor-point-season-05-chapters-16-episode-127-k_720p.mp4",
+       "size": 147949936,
+       "duration": 1282
+      }
+     ]
+    },
+    {
+     "height": 480,
+     "size": 89307655,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/febvault/releases/download/archive-2026/2026-11-01_43bccd99f3f7_bachelor-point-season-05-chapters-16-episode-127-k_480p.mp4",
+       "size": 89307655,
+       "duration": 1282
+      }
+     ]
+    }
+   ],
+   "qcheck": "2026-12-26T19:20:22+00:00"
   },
   {
    "id": "ad296a4d84cf",
