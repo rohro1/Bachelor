@@ -624,39 +624,71 @@ def yt_scan_channel(channel_url):
     except Exception as e:
         log(f"yt_scan_channel error for {channel_url}: {e}")
         return []
+
     entries = info.get("entries") or []
     found = []
+    skipped_clip = 0
+    skipped_no_marker = 0
+
+    CLIP_WORDS = (
+        "top shot", "topshot", "best scene", "best of", "highlight",
+        "clip", "teaser", "trailer", "promo", "blooper", "reaction",
+        "interview", "behind the scene", "bts", "making", "moments",
+        "compilation", "full movie", "movie", "short film",
+    )
+
     for entry in entries:
         vid_id = entry.get("id") or ""
         title = entry.get("title") or ""
         if not vid_id or not title:
             continue
         t = title.lower()
-        if not ("bachelor point" in t or "bachelorpoint" in t or "ব্যাচেলর" in title):
+
+        if not ("bachelor point" in t or "bachelorpoint" in t
+                or "\u09ac\u09cd\u09af\u09be\u099a\u09c7\u09b2\u09b0" in title):
             continue
+
+        if any(w in t for w in CLIP_WORDS):
+            skipped_clip += 1
+            continue
+
         season = None
-        for pat in (r"season\s*[-\u2013]?\s*0?([1-4])\b", r"\bs0?([1-4])\s*e\d+", r"\bs0?([1-4])\b"):
+        for pat in (r"season\s*[-\u2013]?\s*0?([1-4])\b",
+                    r"\bs0?([1-4])\s*e\d+",
+                    r"\bs0?([1-4])\b"):
             mm = re.search(pat, t)
             if mm:
                 season = f"s{mm.group(1)}"
                 break
         if not season:
             continue
+
         ep = 0
-        for pat in (r"episode\s*[-\u2013]?\s*0*(\d+)", r"\bep\s*[-\u2013]?\s*0*(\d+)",
-                    r"\be0*(\d+)", r"s0?\d+[\s\-\u2013]*e0*(\d+)"):
+        has_marker = False
+        for pat in (r"episode\s*[-\u2013]?\s*0*(\d+)",
+                    r"\bep\s*[-\u2013]?\s*0*(\d+)",
+                    r"\be0*(\d+)",
+                    r"s0?\d+[\s\-\u2013]*e0*(\d+)"):
             em = re.search(pat, t)
             if em:
                 ep = int(em.group(1))
+                has_marker = True
                 break
+        if not has_marker:
+            skipped_no_marker += 1
+            continue
+
         src = entry.get("url") or f"https://www.youtube.com/watch?v={vid_id}"
         found.append({
-            "url": src, "id": vid_id, "title": title, "ep": ep, "series": season,
+            "url": src, "id": vid_id, "title": title, "ep": ep,
+            "series": season,
             "date": entry.get("upload_date") or "",
             "duration": entry.get("duration") or 0,
             "height": 0, "size": 0, "source": src, "account": channel_url,
         })
-    log(f"yt_scan_channel: {channel_url} -> {len(found)} Bachelor Point S1-4 videos")
+
+    log(f"yt_scan_channel: {channel_url} -> {len(found)} episodes "
+        f"(skipped {skipped_clip} clips, {skipped_no_marker} non-episodes)")
     return found
 
 
