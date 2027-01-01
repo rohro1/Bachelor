@@ -564,7 +564,8 @@ def load():
     return m
 
 
-def dedupe_by_content(m):
+def dedupe_by_content(m)
+    fix_series_classification(m):
     """Collapse identical files WITHIN the same episode number only.
     Same episode from multiple channels -> keep best quality.
     Different episode numbers that share a file -> BOTH kept."""
@@ -586,6 +587,24 @@ def dedupe_by_content(m):
         else:
             seen[key] = v; keep.append(v)
     m["videos"] = keep
+
+
+
+
+def fix_series_classification(m):
+    """Force-reassign misclassified episodes to 's5'.
+    This corrects cases where the scraper failed to detect the season
+    from the title or metadata, causing them to appear under 'other'."""
+    if not m or not isinstance(m.get("videos"), list):
+        return
+    for v in m["videos"]:
+        title = str(v.get("title") or "").lower()
+        # Strong signals that this is Season 5 content
+        if any(k in title for k in ("season 05", "season 5", "s5", "chapters 17")):
+            if v.get("series") != "s5":
+                v["series"] = "s5"
+                # log the correction
+                print(f"  [fix_series] corrected ep {v.get('ep')} -> s5 (was {v.get('series')})")
 
 
 def save(m, channels=None):
