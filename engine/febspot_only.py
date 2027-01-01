@@ -10,7 +10,7 @@ _orig = yt_dlp.YoutubeDL.__init__
 
 def _init(self, params=None, *a, **k):
     params = dict(params or {})
-    params["allowed_extractors"] = [r"(?i)^(generic|febspot.*)$"]
+    params["allowed_extractors"] = [r"(?i)^(generic|febspot.*|youtube.*|youtu\.be.*)$"]
     _orig(self, params, *a, **k)
 
 

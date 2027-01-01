@@ -104,7 +104,7 @@ CFG = load_cfg()
 
 def norm_channel(u):
     u = (u or "").split("#")[0].strip()
-    if not u or re.search(r"youtube\.com|youtu\.be", u, re.I):
+    if not u:
         return ""
     return u if re.match(r"https?://", u, re.I) else "https://" + u.lstrip("/")
 
@@ -386,9 +386,48 @@ def media_urls(html, base):
     for t in soup.find_all(["video", "source"]):
         add(t.get("src"))
         add(t.get("data-src"))
-    for m in MEDIA_RE.findall(html):
-        add(m)
-    return sorted(out, key=lambda u: ".m3u8" not in u)
+    for script in soup.find_all("script", attrs={"type": "application/ld+json"}):
+        try:
+            data = json.loads(script.string or "{}")
+        except Exception:
+            continue
+        for obj in (data if isinstance(data, list) else [data]):
+            if not isinstance(obj, dict):
+                continue
+            if obj.get("contentUrl"):
+                add(obj["contentUrl"])
+            vo = obj.get("video")
+            if isinstance(vo, dict):
+                if vo.get("contentUrl"):
+                    add(vo["contentUrl"])
+                if vo.get("url"):
+                    add(vo["url"])
+    for mm in re.findall(r'https?://[^"\'\s<>\\]+\.(?:mp4|webm|m3u8)(?:\?[^"\'\s<>]*)?', html, re.I):
+        add(mm)
+    try:
+        for mm in MEDIA_RE.findall(html):
+            add(mm)
+    except NameError:
+        pass
+
+    def height_of(u):
+        mm = re.search(r'[_-](\d{3,4})p?\.(?:mp4|webm|m3u8)', u, re.I)
+        if mm:
+            return int(mm.group(1))
+        mm = re.search(r'(\d{3,4})p', u, re.I)
+        if mm:
+            return int(mm.group(1))
+        return 0
+
+    def sort_key(u):
+        h = height_of(u)
+        if ".m3u8" in u.lower():
+            return (1, h)
+        if h > 0:
+            return (3, h)
+        return (2, 0)
+
+    return sorted(out, key=sort_key, reverse=True)
 
 
 def page_info(url):
@@ -485,16 +524,18 @@ def probe_quality(src, media):
                         if stream_url not in sizes:
                             sizes[stream_url] = probe_stream_size(stream_url, src)
                         size = sizes[stream_url]
-                    fs.append((f, h, size))
+                    fs.append((f, h, size, stream_url))
             if not fs:
                 continue
-            h = max(height for _, height, _ in fs)
-            size = max((size for _, height, size in fs if height == h), default=0)
+            h = max(height for _, height, _, _ in fs)
+            best_item = max((item for item in fs if item[1] == h), key=lambda x: x[2])
+            best_fmt, _, size, best_stream_url = best_item
             duration = float(inf.get("duration") or 0)
             br = max(((f.get("tbr") or 0) * 1000 or (fsize * 8 / duration if duration else 0)
-                      for f, height, fsize in fs if height == h), default=0)
+                      for f, height, fsize, _ in fs if height == h), default=0)
             if (h, br, duration, size) > (best["height"], best["bitrate"], best["duration"], best["size"]):
-                best = {"height": h, "duration": duration, "bitrate": br, "size": size, "source": s}
+                best = {"height": h, "duration": duration, "bitrate": br, "size": size,
+                        "source": best_stream_url or s}
         except Exception:
             continue
     return best
