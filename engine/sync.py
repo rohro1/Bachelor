@@ -564,7 +564,29 @@ def load():
     return m
 
 
+def dedupe_by_content(m):
+    """Collapse episodes with identical (duration, size). Febspot re-uploads the same file under different titles."""
+    vids = m.get("videos") or []
+    seen, keep = {}, []
+    for v in vids:
+        dur = round(float(v.get("duration") or 0), 1)
+        size = int(v.get("size") or 0)
+        if dur <= 0 or size <= 0:
+            keep.append(v); continue
+        key = (dur, size)
+        if key in seen:
+            other = seen[key]
+            cand = (v.get("height") or 0, v.get("date") or "", v.get("ep") or 0)
+            cur  = (other.get("height") or 0, other.get("date") or "", other.get("ep") or 0)
+            if cand > cur:
+                keep.remove(other); keep.append(v); seen[key] = v
+        else:
+            seen[key] = v; keep.append(v)
+    m["videos"] = keep
+
+
 def save(m, channels=None):
+    dedupe_by_content(m)
     m["videos"].sort(key=lambda v: (v.get("date") or "", v["id"]), reverse=True)
     if channels:
         m["channels"] = channels
