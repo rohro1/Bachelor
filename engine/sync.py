@@ -565,29 +565,31 @@ def load():
 
 
 def dedupe_by_content(m):
-    fix_series_classification(m)
-    """Collapse identical files WITHIN the same episode number only.
-    Same episode from multiple channels -> keep best quality.
-    Different episode numbers that share a file -> BOTH kept."""
+    """Dedupe: one entry per episode number, keep best quality.
+    Prefers YouTube over Febspot when quality is equal (S5 priority).
+    Different episode numbers are always preserved as separate entries."""
     vids = m.get("videos") or []
-    seen, keep = {}, []
+    groups = {}
     for v in vids:
-        dur = round(float(v.get("duration") or 0), 1)
-        size = int(v.get("size") or 0)
-        ep = v.get("ep") or 0
-        if dur <= 0 or size <= 0 or ep <= 0:
-            keep.append(v); continue
-        key = (dur, size, ep)
-        if key in seen:
-            other = seen[key]
-            c_new = (v.get("height") or 0, v.get("date") or "", v.get("id") or "")
-            c_old = (other.get("height") or 0, other.get("date") or "", other.get("id") or "")
-            if c_new > c_old:
-                keep.remove(other); keep.append(v); seen[key] = v
-        else:
-            seen[key] = v; keep.append(v)
-    m["videos"] = keep
+        ep = v.get("ep")
+        if ep is not None:
+            groups.setdefault(ep, []).append(v)
 
+    def sort_key(v):
+        src = (v.get("source") or "").lower()
+        is_yt = 1 if ("youtube.com" in src or "youtu.be" in src) else 0
+        return (v.get("height") or 0, is_yt,
+                v.get("date") or "", v.get("id") or "")
+
+    remove_ids = set()
+    for ep, entries in groups.items():
+        if len(entries) < 2:
+            continue
+        entries.sort(key=sort_key, reverse=True)
+        for e in entries[1:]:
+            remove_ids.add(e.get("id"))
+
+    m["videos"] = [v for v in vids if v.get("id") not in remove_ids]
 
 
 
@@ -629,12 +631,14 @@ def yt_scan_channel(channel_url):
     found = []
     skipped_clip = 0
     skipped_no_marker = 0
+    is_boomfilms = "boomfilm" in channel_url.lower()
 
     CLIP_WORDS = (
         "top shot", "topshot", "best scene", "best of", "highlight",
         "clip", "teaser", "trailer", "promo", "blooper", "reaction",
         "interview", "behind the scene", "bts", "making", "moments",
         "compilation", "full movie", "movie", "short film",
+        "mega version", "megaversion",
     )
 
     for entry in entries:
@@ -653,13 +657,17 @@ def yt_scan_channel(channel_url):
             continue
 
         season = None
-        for pat in (r"season\s*[-\u2013]?\s*0?([1-4])\b",
-                    r"\bs0?([1-4])\s*e\d+",
-                    r"\bs0?([1-4])\b"):
+        for pat in (r"season\s*[-\u2013]?\s*0?([1-5])\b",
+                    r"\bs0?([1-5])\s*e\d+",
+                    r"\bs0?([1-5])\b"):
             mm = re.search(pat, t)
             if mm:
                 season = f"s{mm.group(1)}"
                 break
+
+        if not season and is_boomfilms:
+            season = "s5"
+
         if not season:
             continue
 

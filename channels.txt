@@ -1,2 +1,11 @@
-# Bachelor Point Seasons 1-4 - Dhruba TV official YouTube channel
+# Bachelor Point Season 5 - Boom Films official YouTube channel
+# YouTube S5 prioritized over Febspot (higher quality)
+https://www.youtube.com/@boomfilmsofficial
+
+# Seasons 1-4 - Dhruba TV official YouTube channel
 https://www.youtube.com/@dhrubatv
+
+# Febspot fallback sources (used when YouTube doesn't have the episode)
+https://www.febspot.com/md-shaifuddin/
+https://www.febspot.com/shakil23/
+https://www.febspot.com/9bce8daa6444c292bf733a8dc76968b5/
