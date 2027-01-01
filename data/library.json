@@ -64,7 +64,7 @@
    ],
    "variants": [],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:52:35+00:00",
+   "qcheck": "2027-01-01T17:46:38+00:00",
    "series": "s5",
    "ep": 137
   },
@@ -76,17 +76,17 @@
    "account": "shakil23",
    "duration": 1433,
    "height": 432,
-   "size": 167571315,
+   "size": 167571314,
    "parts": [
     {
      "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-28_7d418c78fea6_bachelor-point-season-05-chapters-17-last-episode.mp4",
-     "size": 167571315,
+     "size": 167571314,
      "duration": 1433
     }
    ],
    "variants": [],
    "thumb": 1,
-   "qcheck": "2027-01-01T20:26:11+00:00",
+   "qcheck": "2027-01-01T17:46:42+00:00",
    "series": "s5",
    "ep": 136
   },
@@ -108,7 +108,7 @@
    ],
    "variants": [],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:52:26+00:00",
+   "qcheck": "2027-01-01T17:46:27+00:00",
    "series": "s5",
    "ep": 139
   },
@@ -130,7 +130,7 @@
    ],
    "variants": [],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:52:31+00:00",
+   "qcheck": "2027-01-01T17:46:34+00:00",
    "series": "s5",
    "ep": 138
   },
@@ -152,7 +152,7 @@
    "series": "s5",
    "ep": 135,
    "thumb": 1,
-   "qcheck": "2026-12-26T20:52:42+00:00"
+   "qcheck": "2027-01-01T17:46:46+00:00"
   },
   {
    "id": "d75f907e22c7",
@@ -869,40 +869,6 @@
    "ep": 121
   },
   {
-   "id": "7c52a5a2c83f",
-   "title": "EPISODE 109 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome | Boom Films",
-   "date": "2026-11-08",
-   "source": "https://www.febspot.com/video/3612749",
-   "account": "shakil23",
-   "duration": 1183,
-   "height": 720,
-   "size": 1081031393,
-   "parts": [
-    {
-     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-08_7c52a5a2c83f_episode-109-bachelor-point-s5-nehal-kabila-habu-pa.mp4",
-     "size": 1081031393,
-     "duration": 1183
-    }
-   ],
-   "variants": [
-    {
-     "height": 480,
-     "size": 69638532,
-     "parts": [
-      {
-       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-08_7c52a5a2c83f_episode-109-bachelor-point-s5-nehal-kabila-habu-pa_480p.mp4",
-       "size": 69638532,
-       "duration": 1183
-      }
-     ]
-    }
-   ],
-   "thumb": 1,
-   "qcheck": "2026-12-26T20:52:47+00:00",
-   "series": "other",
-   "ep": 109
-  },
-  {
    "id": "75a7afde793b",
    "title": "EPISODE 124 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome | Boom Films 2",
    "date": "2026-11-08",
@@ -1374,7 +1340,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:22+00:00",
+   "qcheck": "2027-01-01T17:47:18+00:00",
    "series": "s1",
    "ep": 3
   },
@@ -1408,7 +1374,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:14+00:00",
+   "qcheck": "2027-01-01T17:47:10+00:00",
    "series": "s1",
    "ep": 5
   },
@@ -1442,7 +1408,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:52:51+00:00",
+   "qcheck": "2027-01-01T17:46:50+00:00",
    "series": "s1",
    "ep": 10
   },
@@ -1476,7 +1442,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:11+00:00",
+   "qcheck": "2027-01-01T17:47:05+00:00",
    "series": "s1",
    "ep": 6
   },
@@ -1510,7 +1476,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:52:55+00:00",
+   "qcheck": "2027-01-01T17:46:54+00:00",
    "series": "s1",
    "ep": 9
   },
@@ -1589,7 +1555,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:52:58+00:00",
+   "qcheck": "2027-01-01T17:46:58+00:00",
    "series": "s1",
    "ep": 8
   },
@@ -1623,7 +1589,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:07+00:00",
+   "qcheck": "2027-01-01T17:47:02+00:00",
    "series": "s1",
    "ep": 7
   },
@@ -1657,7 +1623,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:18+00:00",
+   "qcheck": "2027-01-01T17:47:14+00:00",
    "series": "s1",
    "ep": 4
   },
@@ -1691,7 +1657,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:25+00:00",
+   "qcheck": "2027-01-01T17:47:22+00:00",
    "series": "s1",
    "ep": 1
   },
@@ -1725,7 +1691,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:32+00:00",
+   "qcheck": "2027-01-01T17:47:29+00:00",
    "series": "other",
    "ep": 119
   },
@@ -1759,7 +1725,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:39+00:00",
+   "qcheck": "2027-01-01T17:47:37+00:00",
    "series": "other",
    "ep": 117
   },
@@ -1793,7 +1759,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:36+00:00",
+   "qcheck": "2027-01-01T17:47:33+00:00",
    "series": "other",
    "ep": 118
   },
@@ -1827,7 +1793,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:29+00:00",
+   "qcheck": "2027-01-01T17:47:25+00:00",
    "series": "other",
    "ep": 120
   },
@@ -1861,7 +1827,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:43+00:00",
+   "qcheck": "2027-01-01T17:47:41+00:00",
    "series": "other",
    "ep": 116
   },
@@ -1895,7 +1861,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:49+00:00",
+   "qcheck": "2027-01-01T17:47:49+00:00",
    "series": "other",
    "ep": 114
   },
@@ -1929,7 +1895,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:46+00:00",
+   "qcheck": "2027-01-01T17:47:45+00:00",
    "series": "other",
    "ep": 115
   },
@@ -1963,7 +1929,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:53+00:00",
+   "qcheck": "2027-01-01T17:47:53+00:00",
    "series": "other",
    "ep": 113
   },
@@ -2161,7 +2127,7 @@
    "series": "s5",
    "ep": 117,
    "thumb": 1,
-   "qcheck": "2026-12-26T20:53:56+00:00"
+   "qcheck": "2027-01-01T17:47:56+00:00"
   },
   {
    "id": "1b571ea74e50",
@@ -2325,7 +2291,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:54:21+00:00",
+   "qcheck": "2027-01-01T17:48:24+00:00",
    "series": "other",
    "ep": 107
   },
@@ -2359,9 +2325,31 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:54:08+00:00",
+   "qcheck": "2027-01-01T17:48:08+00:00",
    "series": "other",
    "ep": 111
+  },
+  {
+   "id": "5a4c75a251e0",
+   "title": "EPISODE 109 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome | Boom Films",
+   "date": "2026-08-30",
+   "source": "https://www.febspot.com/video/3381341",
+   "account": "9bce8daa6444c292bf733a8dc76968b5",
+   "duration": 1276,
+   "height": 720,
+   "size": 271922593,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-08-30_5a4c75a251e0_episode-109-bachelor-point-s5-nehal-kabila-habu-pa.mp4",
+     "size": 271922593,
+     "duration": 1276
+    }
+   ],
+   "variants": [],
+   "thumb": 1,
+   "qcheck": "2027-01-01T17:48:14+00:00",
+   "series": "other",
+   "ep": 109
   },
   {
    "id": "21d68d8c8538",
@@ -2393,7 +2381,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:54:26+00:00",
+   "qcheck": "2027-01-01T17:48:29+00:00",
    "series": "other",
    "ep": 106
   },
@@ -2427,7 +2415,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:54:14+00:00",
+   "qcheck": "2027-01-01T17:48:19+00:00",
    "series": "other",
    "ep": 108
   },
@@ -2461,7 +2449,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:54:02+00:00",
+   "qcheck": "2027-01-01T17:48:03+00:00",
    "series": "other",
    "ep": 112
   },
@@ -2495,7 +2483,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:54:31+00:00",
+   "qcheck": "2027-01-01T17:48:34+00:00",
    "series": "other",
    "ep": 105
   },
@@ -3409,7 +3397,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:54:40+00:00",
+   "qcheck": "2027-01-01T17:48:41+00:00",
    "series": "s3",
    "ep": 3
   },
@@ -3454,7 +3442,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:54:57+00:00",
+   "qcheck": "2027-01-01T17:48:56+00:00",
    "series": "s3",
    "ep": 1
   },
@@ -3488,7 +3476,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:54:48+00:00",
+   "qcheck": "2027-01-01T17:48:48+00:00",
    "series": "s3",
    "ep": 2
   },
@@ -3566,7 +3554,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:55:03+00:00",
+   "qcheck": "2027-01-01T17:49:02+00:00",
    "series": "other",
    "ep": 104
   },
@@ -3600,7 +3588,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:55:09+00:00",
+   "qcheck": "2027-01-01T17:49:09+00:00",
    "series": "other",
    "ep": 103
   },
@@ -3634,7 +3622,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:55:33+00:00",
+   "qcheck": "2027-01-01T17:49:40+00:00",
    "series": "other",
    "ep": 98
   },
@@ -3668,7 +3656,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:55:14+00:00",
+   "qcheck": "2027-01-01T17:49:16+00:00",
    "series": "other",
    "ep": 102
   },
@@ -3702,7 +3690,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:55:19+00:00",
+   "qcheck": "2027-01-01T17:49:26+00:00",
    "series": "other",
    "ep": 101
   },
@@ -3736,7 +3724,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:55:28+00:00",
+   "qcheck": "2027-01-01T17:49:36+00:00",
    "series": "other",
    "ep": 99
   },
@@ -3770,7 +3758,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:55:37+00:00",
+   "qcheck": "2027-01-01T17:49:45+00:00",
    "series": "other",
    "ep": 97
   },
@@ -3804,7 +3792,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:55:24+00:00",
+   "qcheck": "2027-01-01T17:49:30+00:00",
    "series": "other",
    "ep": 100
   },
@@ -3838,7 +3826,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:55:47+00:00",
+   "qcheck": "2027-01-01T17:49:55+00:00",
    "series": "s1",
    "ep": 1
   },
@@ -3872,7 +3860,7 @@
     }
    ],
    "thumb": 1,
-   "qcheck": "2026-12-26T20:55:42+00:00",
+   "qcheck": "2027-01-01T17:49:50+00:00",
    "series": "s1",
    "ep": 2
   },
@@ -4034,8 +4022,8 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2027-01-01T20:26:11+00:00",
- "checked": "2026-12-26T20:55:47+00:00",
+ "updated": "2027-01-01T17:49:55+00:00",
+ "checked": "2027-01-01T17:49:55+00:00",
  "serieshash": "555e8c3ef02ad6fd6444ad92172ac7d14e1558bd",
  "series": [
   {
@@ -4067,7 +4055,8 @@
  ],
  "duplicates": {
   "483248acb5dd": "https://www.febspot.com/video/3633882",
-  "f95c7f7008ff": "https://www.febspot.com/video/3381395"
+  "f95c7f7008ff": "https://www.febspot.com/video/3381395",
+  "2128b0bad4f8": "https://www.febspot.com/video/3621977"
  },
  "superseded": {
   "dabbdb34aad8": {
@@ -4124,7 +4113,33 @@
     }
    ],
    "variants": [],
-   "at": "2027-01-01T20:26:11+00:00"
+   "at": "2026-12-26T21:00:23+00:00"
+  },
+  "7c52a5a2c83f": {
+   "replaced_by": "5a4c75a251e0",
+   "title": "EPISODE 109 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome | Boom Films",
+   "source": "https://www.febspot.com/video/3612749",
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-08_7c52a5a2c83f_episode-109-bachelor-point-s5-nehal-kabila-habu-pa.mp4",
+     "size": 1081031393,
+     "duration": 1183
+    }
+   ],
+   "variants": [
+    {
+     "height": 480,
+     "size": 69638532,
+     "parts": [
+      {
+       "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-08_7c52a5a2c83f_episode-109-bachelor-point-s5-nehal-kabila-habu-pa_480p.mp4",
+       "size": 69638532,
+       "duration": 1183
+      }
+     ]
+    }
+   ],
+   "at": "2026-12-26T21:16:41+00:00"
   }
  },
  "channels": [
