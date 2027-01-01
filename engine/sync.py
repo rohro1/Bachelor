@@ -564,7 +564,7 @@ def load():
     return m
 
 
-def dedupe_by_content(m)
+def dedupe_by_content(m):
     fix_series_classification(m):
     """Collapse identical files WITHIN the same episode number only.
     Same episode from multiple channels -> keep best quality.
