@@ -706,28 +706,6 @@
    "ep": 117
   },
   {
-   "id": "63ff13065ef2",
-   "title": "EPISODE 118 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome | Boom Films",
-   "date": "2026-09-25",
-   "source": "https://www.febspot.com/video/3487423",
-   "account": "9bce8daa6444c292bf733a8dc76968b5",
-   "duration": 1385,
-   "height": 720,
-   "size": 286856141,
-   "parts": [
-    {
-     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-09-25_63ff13065ef2_episode-118-bachelor-point-s5-nehal-kabila-habu-pa.mp4",
-     "size": 286856141,
-     "duration": 1385
-    }
-   ],
-   "variants": [],
-   "thumb": 1,
-   "qcheck": "2027-01-02T01:46:43+00:00",
-   "series": "other",
-   "ep": 118
-  },
-  {
    "id": "ede5723180ce",
    "title": "EPISODE 116 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome | Boom Films",
    "date": "2026-09-24",
@@ -838,6 +816,28 @@
    "ep": 119
   },
   {
+   "id": "596de5edcd10",
+   "title": "Bachelor Point | Season 05 | Chapters 15 | Episode 118 | King Shahapur Tv Natok",
+   "date": "2026-09-17",
+   "source": "https://www.febspot.com/video/3463696",
+   "account": "md-shaifuddin",
+   "duration": 1384,
+   "height": 1080,
+   "size": 293846137,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-09-17_596de5edcd10_bachelor-point-season-05-chapters-15-episode-118-k.mp4",
+     "size": 293846137,
+     "duration": 1384
+    }
+   ],
+   "variants": [],
+   "thumb": 1,
+   "qcheck": "2027-01-02T01:50:07+00:00",
+   "series": "s5",
+   "ep": 118
+  },
+  {
    "id": "1b571ea74e50",
    "title": "Bachelor Point | Season 05 | Chapters 15 | Episode 120 | King Shahapur Tv Natok",
    "date": "2026-09-17",
@@ -884,7 +884,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2027-01-02T01:49:31+00:00",
+ "updated": "2027-01-02T01:50:07+00:00",
  "checked": "2027-01-01T22:10:28+00:00",
  "serieshash": "f5235f75f13bd9d0d7b1f0b9fb47a52f344dbfbc",
  "series": [
