@@ -2,6 +2,33 @@
  "version": 2,
  "videos": [
   {
+   "id": "774f7412d1a3",
+   "title": "EPISODE 116 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome | Boom Films",
+   "date": "2027-01-01",
+   "source": "https://www.youtube.com/watch?v=5WhAg5NWMVg",
+   "account": "@boomfilmsofficial",
+   "duration": 1189,
+   "height": 2160,
+   "size": 2828436197,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2027/2027-01-01_774f7412d1a3_episode-116-bachelor-point-s5-nehal-kabila-habu-pa_p01.mp4",
+     "size": 1639468099,
+     "duration": 683
+    },
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2027/2027-01-01_774f7412d1a3_episode-116-bachelor-point-s5-nehal-kabila-habu-pa_p02.mp4",
+     "size": 1188968098,
+     "duration": 506
+    }
+   ],
+   "variants": [],
+   "thumb": 1,
+   "qcheck": "2027-01-02T05:54:17+00:00",
+   "series": "other",
+   "ep": 116
+  },
+  {
    "id": "92b375651c1a",
    "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 140 | King Shahapur Tv | Like Common | Share 3",
    "date": "2026-11-29",
@@ -728,28 +755,6 @@
    "ep": 119
   },
   {
-   "id": "d38ba8ce590a",
-   "title": "Bachelor Point | Season 05 | Chapters 15 | Episode 116 | King Shahapur Tv Natok",
-   "date": "2026-09-17",
-   "source": "https://www.febspot.com/video/3463682",
-   "account": "md-shaifuddin",
-   "duration": 1155,
-   "height": 1080,
-   "size": 242230651,
-   "parts": [
-    {
-     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-09-17_d38ba8ce590a_bachelor-point-season-05-chapters-15-episode-116-k.mp4",
-     "size": 242230651,
-     "duration": 1155
-    }
-   ],
-   "variants": [],
-   "thumb": 1,
-   "qcheck": "2027-01-02T01:51:20+00:00",
-   "series": "s5",
-   "ep": 116
-  },
-  {
    "id": "6f81f94e0866",
    "title": "Bachelor Point | Season 05 | Chapters 15 | Episode 114 | King Shahapur Tv Natok",
    "date": "2026-09-17",
@@ -1302,7 +1307,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2027-01-02T04:22:01+00:00",
+ "updated": "2027-01-02T05:54:17+00:00",
  "checked": "2027-01-02T04:20:42+00:00",
  "serieshash": "f5235f75f13bd9d0d7b1f0b9fb47a52f344dbfbc",
  "series": [
@@ -1329,14 +1334,29 @@
  ],
  "hide": [],
  "duplicates": {
-  "541c1a418d55": "https://www.febspot.com/video/3633893",
-  "0f1911298b4e": "https://www.febspot.com/video/3633892",
-  "82ec603f16ed": "https://www.febspot.com/video/3633890",
   "ee990f49258c": "https://www.febspot.com/video/3633082",
   "483248acb5dd": "https://www.febspot.com/video/3633882",
-  "2128b0bad4f8": "https://www.febspot.com/video/3621977",
   "f95c7f7008ff": "https://www.febspot.com/video/3381395",
-  "7c52a5a2c83f": "https://www.febspot.com/video/3612749"
+  "7c52a5a2c83f": "https://www.febspot.com/video/3612749",
+  "ede5723180ce": "https://www.febspot.com/video/3483034",
+  "60c31f0a5a74": "https://www.febspot.com/video/3482951",
+  "68a6ad3f0275": "https://www.febspot.com/video/3483018",
+  "22c11084eed3": "https://www.febspot.com/video/3482934",
+  "0d25b7bdc077": "https://www.febspot.com/video/3381731",
+  "6fa778580c61": "https://www.febspot.com/video/3381714",
+  "5a4c75a251e0": "https://www.febspot.com/video/3381341",
+  "0d4a8e58fe99": "https://www.febspot.com/video/3381308",
+  "b981f151b85c": "https://www.febspot.com/video/3381283",
+  "21d68d8c8538": "https://www.febspot.com/video/3381250",
+  "80be3f15d6dc": "https://www.febspot.com/video/3368471",
+  "c04cbfc596f1": "https://www.febspot.com/video/3306767",
+  "b9ac2b14bf1a": "https://www.febspot.com/video/3306759",
+  "8d38ce8547f6": "https://www.febspot.com/video/3306710",
+  "7dc16cef40ea": "https://www.febspot.com/video/3306565",
+  "15f0e76b59c5": "https://www.febspot.com/video/3305963",
+  "5129c3abc041": "https://www.febspot.com/video/3305961",
+  "a112ca8caaf5": "https://www.febspot.com/video/3305960",
+  "28f9168b6ac4": "https://www.febspot.com/video/3305958"
  },
  "superseded": {},
  "channels": [
