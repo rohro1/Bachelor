@@ -1036,6 +1036,28 @@
    "ep": 103
   },
   {
+   "id": "a78fa202018b",
+   "title": "Bachelor Point | Season 05 | Chapters 13 | Episode 102 | King Shahapur Tv Natok",
+   "date": "2026-07-28",
+   "source": "https://www.febspot.com/video/3319120",
+   "account": "md-shaifuddin",
+   "duration": 1365,
+   "height": 1080,
+   "size": 287599466,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-28_a78fa202018b_bachelor-point-season-05-chapters-13-episode-102-k.mp4",
+     "size": 287599466,
+     "duration": 1365
+    }
+   ],
+   "variants": [],
+   "thumb": 1,
+   "qcheck": "2027-01-02T03:27:04+00:00",
+   "series": "s5",
+   "ep": 102
+  },
+  {
    "id": "29d903d81a92",
    "title": "Bachelor Point | Season 05 | Chapters 13 | Episode 104 | King Shahapur Tv Natok",
    "date": "2026-07-28",
@@ -1082,7 +1104,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2027-01-02T03:21:28+00:00",
+ "updated": "2027-01-02T03:27:05+00:00",
  "checked": "2027-01-01T22:10:28+00:00",
  "serieshash": "f5235f75f13bd9d0d7b1f0b9fb47a52f344dbfbc",
  "series": [
