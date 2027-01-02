@@ -242,6 +242,28 @@
    "qcheck": "2027-01-02T00:17:27+00:00",
    "series": "s5",
    "ep": 130
+  },
+  {
+   "id": "983711860f7e",
+   "title": "Bachelor Point | Season 05 | Chapters 17 Part A | Episode 129 | King Shahapur Tv Natok | Like Common | Share",
+   "date": "2026-11-12",
+   "source": "https://www.febspot.com/video/3617959",
+   "account": "md-shaifuddin",
+   "duration": 1214,
+   "height": 1080,
+   "size": 283744473,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-11-12_983711860f7e_bachelor-point-season-05-chapters-17-part-a-episod.mp4",
+     "size": 283744473,
+     "duration": 1214
+    }
+   ],
+   "variants": [],
+   "thumb": 1,
+   "qcheck": "2027-01-02T00:18:08+00:00",
+   "series": "s5",
+   "ep": 129
   }
  ],
  "skipped": {
@@ -268,7 +290,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2027-01-02T00:17:27+00:00",
+ "updated": "2027-01-02T00:18:08+00:00",
  "checked": "2027-01-01T22:10:28+00:00",
  "serieshash": "f5235f75f13bd9d0d7b1f0b9fb47a52f344dbfbc",
  "series": [
