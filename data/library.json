@@ -464,6 +464,28 @@
    "ep": 127
   },
   {
+   "id": "f9a52093d517",
+   "title": "Sultan Salahuddin Ayyubi Bangla Dubbed | Season-01 | Episode-05",
+   "date": "2026-09-29",
+   "source": "https://www.febspot.com/video/3497376",
+   "account": "9bce8daa6444c292bf733a8dc76968b5",
+   "duration": 2589,
+   "height": 720,
+   "size": 603757635,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-09-29_f9a52093d517_sultan-salahuddin-ayyubi-bangla-dubbed-season-01-e.mp4",
+     "size": 603757635,
+     "duration": 2589
+    }
+   ],
+   "variants": [],
+   "thumb": 1,
+   "qcheck": "2027-01-02T01:42:12+00:00",
+   "series": "s1",
+   "ep": 5
+  },
+  {
    "id": "d244c1db4476",
    "title": "Sultan Salahuddin Ayyubi Bangla Dubbed| Season-01| Episode-10",
    "date": "2026-09-29",
@@ -598,7 +620,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2027-01-02T01:40:59+00:00",
+ "updated": "2027-01-02T01:42:12+00:00",
  "checked": "2027-01-01T22:10:28+00:00",
  "serieshash": "f5235f75f13bd9d0d7b1f0b9fb47a52f344dbfbc",
  "series": [
