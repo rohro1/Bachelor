@@ -1102,6 +1102,28 @@
    "ep": 100
   },
   {
+   "id": "393aef910cdf",
+   "title": "Bachelor Point | Season 05 | Chapters 13 | Episode 97 | King Shahapur Tv",
+   "date": "2026-07-28",
+   "source": "https://www.febspot.com/video/3319080",
+   "account": "md-shaifuddin",
+   "duration": 1204,
+   "height": 1080,
+   "size": 262670855,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-28_393aef910cdf_bachelor-point-season-05-chapters-13-episode-97-ki.mp4",
+     "size": 262670855,
+     "duration": 1204
+    }
+   ],
+   "variants": [],
+   "thumb": 1,
+   "qcheck": "2027-01-02T03:47:05+00:00",
+   "series": "s5",
+   "ep": 97
+  },
+  {
    "id": "33ffef01a3c7",
    "title": "Bachelor Point | Season 05 | Chapters 13 | Episode 99 | King Shahapur Tv",
    "date": "2026-07-28",
@@ -1170,7 +1192,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2027-01-02T03:42:23+00:00",
+ "updated": "2027-01-02T03:47:05+00:00",
  "checked": "2027-01-01T22:10:28+00:00",
  "serieshash": "f5235f75f13bd9d0d7b1f0b9fb47a52f344dbfbc",
  "series": [
