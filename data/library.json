@@ -926,6 +926,28 @@
    "ep": 109
   },
   {
+   "id": "21d68d8c8538",
+   "title": "EPISODE 106 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome | Boom Films",
+   "date": "2026-08-30",
+   "source": "https://www.febspot.com/video/3381250",
+   "account": "9bce8daa6444c292bf733a8dc76968b5",
+   "duration": 1420,
+   "height": 720,
+   "size": 298006073,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-08-30_21d68d8c8538_episode-106-bachelor-point-s5-nehal-kabila-habu-pa.mp4",
+     "size": 298006073,
+     "duration": 1420
+    }
+   ],
+   "variants": [],
+   "thumb": 1,
+   "qcheck": "2027-01-02T02:21:34+00:00",
+   "series": "other",
+   "ep": 106
+  },
+  {
    "id": "0d4a8e58fe99",
    "title": "EPISODE 108 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome | Boom Films",
    "date": "2026-08-30",
@@ -994,7 +1016,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2027-01-02T02:16:10+00:00",
+ "updated": "2027-01-02T02:21:34+00:00",
  "checked": "2027-01-01T22:10:28+00:00",
  "serieshash": "f5235f75f13bd9d0d7b1f0b9fb47a52f344dbfbc",
  "series": [
