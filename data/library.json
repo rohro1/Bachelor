@@ -29,6 +29,33 @@
    "ep": 116
   },
   {
+   "id": "774f7412d1a3",
+   "title": "EPISODE 115 | Bachelor Point | S5 | Nehal | Kabila | Habu | Pasha | Kajal Arefin Ome | Boom Films",
+   "date": "2026-12-31",
+   "source": "https://www.youtube.com/watch?v=PnjaRsM5R8A",
+   "account": "@boomfilmsofficial",
+   "duration": 1368,
+   "height": 2160,
+   "size": 3012435233,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-12-31_774f7412d1a3_episode-115-bachelor-point-s5-nehal-kabila-habu-pa_p01.mp4",
+     "size": 1759143720,
+     "duration": 736
+    },
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-12-31_774f7412d1a3_episode-115-bachelor-point-s5-nehal-kabila-habu-pa_p02.mp4",
+     "size": 1253291513,
+     "duration": 631
+    }
+   ],
+   "variants": [],
+   "thumb": 1,
+   "qcheck": "2027-01-02T06:46:38+00:00",
+   "series": "other",
+   "ep": 115
+  },
+  {
    "id": "92b375651c1a",
    "title": "Bachelor Point | Season 05 | Chapters 17 Last | Episode 140 | King Shahapur Tv | Like Common | Share 3",
    "date": "2026-11-29",
@@ -821,28 +848,6 @@
    "ep": 120
   },
   {
-   "id": "1acf7b3a25f0",
-   "title": "Bachelor Point | Season 05 | Chapters 15 | Episode 115 | King Shahapur Tv Natok",
-   "date": "2026-09-17",
-   "source": "https://www.febspot.com/video/3463677",
-   "account": "md-shaifuddin",
-   "duration": 1334,
-   "height": 1080,
-   "size": 284106469,
-   "parts": [
-    {
-     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-09-17_1acf7b3a25f0_bachelor-point-season-05-chapters-15-episode-115-k.mp4",
-     "size": 284106469,
-     "duration": 1334
-    }
-   ],
-   "variants": [],
-   "thumb": 1,
-   "qcheck": "2027-01-02T01:52:01+00:00",
-   "series": "s5",
-   "ep": 115
-  },
-  {
    "id": "0cc98d8e08ad",
    "title": "Bachelor Point | Season 05 | Chapters 15 | Episode 113 | King Shahapur Tv Natok",
    "date": "2026-09-17",
@@ -1307,7 +1312,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2027-01-02T05:54:17+00:00",
+ "updated": "2027-01-02T06:46:38+00:00",
  "checked": "2027-01-02T04:20:42+00:00",
  "serieshash": "f5235f75f13bd9d0d7b1f0b9fb47a52f344dbfbc",
  "series": [
