@@ -1168,6 +1168,28 @@
    "ep": 104
   },
   {
+   "id": "ed8a817ee094",
+   "title": "Bachelor Point | Season 05 | Chapters 12 | Episode 94 | King Shahapur Tv",
+   "date": "2026-07-27",
+   "source": "https://www.febspot.com/video/3317875",
+   "account": "md-shaifuddin",
+   "duration": 1315,
+   "height": 1080,
+   "size": 277213761,
+   "parts": [
+    {
+     "url": "https://github.com/rohro1/Bachelor/releases/download/archive-2026/2026-07-27_ed8a817ee094_bachelor-point-season-05-chapters-12-episode-94-ki.mp4",
+     "size": 277213761,
+     "duration": 1315
+    }
+   ],
+   "variants": [],
+   "thumb": 1,
+   "qcheck": "2027-01-02T04:02:54+00:00",
+   "series": "s5",
+   "ep": 94
+  },
+  {
    "id": "224d7e3a007a",
    "title": "Bachelor Point | Season 05 | Chapters 12 | Episode 95 | King Shahapur Tv",
    "date": "2026-07-27",
@@ -1236,7 +1258,7 @@
   "d3812b89beda": "https://www.febspot.com/video/3306834"
  },
  "failed": {},
- "updated": "2027-01-02T03:57:39+00:00",
+ "updated": "2027-01-02T04:02:54+00:00",
  "checked": "2027-01-01T22:10:28+00:00",
  "serieshash": "f5235f75f13bd9d0d7b1f0b9fb47a52f344dbfbc",
  "series": [
